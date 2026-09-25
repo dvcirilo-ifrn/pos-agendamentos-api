@@ -1,3 +1,288 @@
 # API Agendamentos
 
-API de exemplo para a disciplina de POS do IFRN-SPP
+API de exemplo para a disciplina de POS do IFRN-SPP.
+
+Uma única API genérica de agendamentos, usada por várias equipes ao mesmo tempo. Cada equipe recebe uma **organização** e constrói o seu app (React ou React Native) para um tipo de negócio diferente: barbearia, clínica veterinária, consultório, academia, oficina...
+
+A API não sabe qual é o tipo de negócio. Quem dá o "sabor" é o app de cada equipe, usando os mesmos conceitos:
+
+| Conceito | Exemplo na barbearia | Exemplo na clínica veterinária |
+|----------|----------------------|--------------------------------|
+| Organização | Barbearia do Zé | Clínica Pet Feliz |
+| Profissional | Barbeiro | Veterinária |
+| Serviço | Corte de cabelo (30 min) | Consulta (45 min) |
+| Disponibilidade | Seg a sex, 08:00–12:00 | Ter e qui, 13:00–18:00 |
+| Atendido | (não usa) | O pet: `{"tipo": "pet", "nome": "Rex"}` |
+| Agendamento | Corte na sexta às 10:00 | Consulta do Rex na terça às 14:00 |
+| Avaliação | Nota 5 para o corte | Nota 4 para a consulta |
+
+## Documentação
+
+Com o servidor rodando, a documentação interativa (Swagger) fica em:
+
+- **http://localhost:8000/api/docs/**
+
+Lá estão todos os endpoints, os campos, os filtros e as regras de cada um. Clique em **Authorize**, cole o token `access` e teste as requisições direto pelo navegador.
+
+## Rodando
+
+- Clone o repositório;
+- Instale as dependências com o [uv](https://docs.astral.sh/uv/):
+    - `uv sync`
+- Copie o arquivo de exemplo de variáveis de ambiente:
+    - `cp .env.example .env`
+- Crie o banco de dados:
+    - `uv run python manage.py migrate`
+- Carregue os dados de exemplo (opcional):
+    - `uv run python manage.py loaddata exemplo`
+- Crie um *superuser* para acessar o admin:
+    - `uv run python manage.py createsuperuser`
+- Rode o servidor:
+    - `uv run python manage.py runserver`
+
+### Dados de exemplo
+
+A *fixture* `exemplo` cria a organização de slug **`exemplo`** com 3 profissionais, 3 serviços, disponibilidades de segunda a sexta e alguns agendamentos. Todos os usuários têm a senha `exemplo123`:
+
+| E-mail | Papel |
+|--------|-------|
+| `dono@exemplo.com` | dono |
+| `equipe@exemplo.com` | equipe |
+| `cliente@exemplo.com` | cliente |
+
+### Criando a organização de uma equipe
+
+Pelo admin (http://localhost:8000/admin/):
+
+1. Crie o usuário do dono em **Usuários**, usando o e-mail também como *username*;
+2. Em **Organizações**, crie a organização (nome, slug e dono) e, na mesma tela, adicione um **vínculo** com esse usuário e o papel `dono`;
+3. Passe o slug para a equipe. O resto (profissionais, serviços, disponibilidades) o dono cadastra pela própria API.
+
+## Como funciona
+
+### Organização (tenant)
+
+Toda organização tem um **slug** público, por exemplo `barbearia-do-ze`. O app de cada equipe usa sempre o mesmo slug no cadastro e no login.
+
+Não há chave secreta de API: ela poderia ser extraída de dentro de um app mobile. A organização é escolhida no login e fica gravada **dentro do token**.
+
+### Papéis
+
+Um usuário se liga a uma organização por um **vínculo**, que tem um papel:
+
+| Papel | Pode |
+|-------|------|
+| `dono` | tudo o que a equipe pode, e também editar os dados da organização |
+| `equipe` | gerenciar profissionais, serviços e disponibilidades; confirmar, concluir e cancelar agendamentos |
+| `cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+
+### Autenticação
+
+1. **Cadastro** (`POST /api/auth/cadastro/`): cria o usuário como `cliente` da organização;
+2. **Login** (`POST /api/auth/login/`): retorna os tokens `access` e `refresh`. O `access` carrega o `organizacao_id`;
+3. Em todas as outras requisições, envie o cabeçalho `Authorization: Bearer <access>`;
+4. O `access` expira em 30 minutos. Use o `refresh` em `POST /api/auth/renovar/` para obter um novo.
+
+A API **nunca** confia em uma organização enviada pelo cliente depois do login: tudo o que você lista ou cria pertence à organização do token. Um usuário da organização A não consegue ver nem usar nada da organização B.
+
+### Status do agendamento
+
+```
+solicitado ──> confirmado ──> concluido
+     │              │
+     └──────────────┴──> cancelado
+```
+
+- O cliente cria o agendamento (`solicitado`);
+- Dono/equipe confirmam (`/confirmar/`) e depois concluem (`/concluir/`);
+- Cliente, dono ou equipe podem cancelar (`/cancelar/`) enquanto não estiver concluído;
+- O status **não** muda por `PATCH`, apenas por essas ações;
+- Só agendamentos `concluido` podem ser avaliados.
+
+## Exemplos com fetch
+
+Os exemplos usam a organização `exemplo` da *fixture* e funcionam tanto no React quanto no React Native.
+
+```js
+const API = "http://localhost:8000/api";
+```
+
+No React Native, `localhost` é o próprio celular/emulador: use o IP do computador na rede (ex.: `http://192.168.0.10:8000/api`) e inclua esse IP em `ALLOWED_HOSTS` no `.env`.
+
+### Cadastro
+
+```js
+const resposta = await fetch(`${API}/auth/cadastro/`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    organizacao: "exemplo",
+    nome: "Maria",
+    email: "maria@email.com",
+    senha: "umaSenhaForte123",
+  }),
+});
+const dados = await resposta.json();
+
+if (!resposta.ok) {
+  console.log(dados); // ex.: { email: ["E-mail já cadastrado."] }
+}
+```
+
+### Login
+
+```js
+const resposta = await fetch(`${API}/auth/login/`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    organizacao: "exemplo",
+    email: "cliente@exemplo.com",
+    senha: "exemplo123",
+  }),
+});
+const { access, refresh } = await resposta.json();
+```
+
+Guarde os dois tokens (ex.: `localStorage` no React, `expo-secure-store` no React Native).
+
+### Requisições autenticadas
+
+Envie o `access` no cabeçalho `Authorization`:
+
+```js
+const resposta = await fetch(`${API}/auth/eu/`, {
+  headers: { Authorization: `Bearer ${access}` },
+});
+const eu = await resposta.json(); // { id, nome, email, papel, organizacao }
+```
+
+```js
+const resposta = await fetch(`${API}/servicos/`, {
+  headers: { Authorization: `Bearer ${access}` },
+});
+const { count, results } = await resposta.json();
+```
+
+### Consultar horários livres
+
+```js
+const parametros = new URLSearchParams({ servico: 1, data: "2026-10-07" });
+const resposta = await fetch(`${API}/horarios-livres/?${parametros}`, {
+  headers: { Authorization: `Bearer ${access}` },
+});
+const horariosLivres = await resposta.json();
+```
+
+Resposta (um item por profissional que realiza o serviço):
+
+```json
+[
+  {
+    "profissional": {"id": 1, "nome": "Ana Souza"},
+    "horarios": ["2026-10-07T08:00:00-03:00", "2026-10-07T08:15:00-03:00", "..."]
+  }
+]
+```
+
+### Criar um agendamento
+
+Use um dos `horarios` como `inicio`. O `fim` é calculado pela duração do serviço.
+
+```js
+const resposta = await fetch(`${API}/agendamentos/`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${access}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    servico: 1,
+    profissional: 1,
+    inicio: "2026-10-07T08:00:00-03:00",
+  }),
+});
+const agendamento = await resposta.json();
+```
+
+Para agendar para um atendido (pet, carro, filho...), crie-o em `POST /atendidos/` e envie também o campo `atendido` com o id dele.
+
+### Listar agendamentos com filtros
+
+```js
+const parametros = new URLSearchParams({
+  status: "solicitado",
+  data_inicio: "2026-10-01",
+  data_fim: "2026-10-31",
+});
+const resposta = await fetch(`${API}/agendamentos/?${parametros}`, {
+  headers: { Authorization: `Bearer ${access}` },
+});
+```
+
+### Confirmar, concluir e cancelar
+
+As ações são `POST` sem corpo. Confirmar e concluir são só para dono e equipe:
+
+```js
+await fetch(`${API}/agendamentos/${id}/confirmar/`, {
+  method: "POST",
+  headers: { Authorization: `Bearer ${access}` },
+});
+```
+
+Troque `confirmar` por `concluir` ou `cancelar` conforme a ação.
+
+### Avaliar
+
+```js
+await fetch(`${API}/avaliacoes/`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${access}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ agendamento: 1, nota: 5, comentario: "Excelente!" }),
+});
+```
+
+### Renovar o token
+
+Quando uma requisição retornar **401**, peça um novo `access` e tente de novo:
+
+```js
+const resposta = await fetch(`${API}/auth/renovar/`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ refresh }),
+});
+
+if (resposta.ok) {
+  const { access: novoAccess } = await resposta.json();
+} else {
+  // refresh também expirou: mande o usuário para a tela de login
+}
+```
+
+## Paginação e erros
+
+- As listas são paginadas em 20 itens: `{"count", "next", "previous", "results"}`. Use `?page=2`;
+- **400**: erro de validação, ex.: `{"inicio": ["O profissional já tem um agendamento neste horário."]}`;
+- **401**: token ausente, inválido ou expirado;
+- **403**: seu papel não permite a ação;
+- **404**: o objeto não existe na sua organização;
+- **429**: muitas requisições em pouco tempo.
+
+## Produção
+
+Com `DEBUG=False` a API usa PostgreSQL, configurado pelas variáveis `DB_*` do `.env`.
+
+O deploy usa Docker:
+
+- `Dockerfile` e `entrypoint.sh`: imagem com Gunicorn, que aplica as migrações e o `collectstatic` ao iniciar;
+- `compose.yaml`: serviços `db` (PostgreSQL) e `web` (a API). O Gunicorn escuta em um *socket* (`SOCKET_DIR/agendamentos.sock`) para ser usado por um proxy reverso (ex.: nginx);
+- `.github/workflows/main.yml`: a cada *push* no *branch* `dev` e a cada PR aceito no `main`, gera a imagem no GitHub Container Registry e faz o deploy por SSH, se os *secrets* do servidor estiverem configurados.
+
+No servidor, crie o `.env` a partir do `.env.example` com `DEBUG=False` e rode:
+
+- `docker compose up -d`

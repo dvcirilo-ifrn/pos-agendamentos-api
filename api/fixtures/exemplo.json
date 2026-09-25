@@ -1,0 +1,670 @@
+[
+{
+  "model": "auth.user",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$M2kIqDmZ7rbFQND5P4XlJ7$F9Kz2weZy0WDigBK5/S9p6cOV6jwsag3MNRvv/T/OkQ=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "dono@exemplo.com",
+    "first_name": "Dona Exemplo",
+    "last_name": "",
+    "email": "dono@exemplo.com",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-09-25T04:28:47.913Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$M28mc7BtVFnY7TfosmBXKw$O7EKLwfEbOwXt9On//N9zYMDwG8sLxhB3dzqW9yjfuo=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "equipe@exemplo.com",
+    "first_name": "Equipe Exemplo",
+    "last_name": "",
+    "email": "equipe@exemplo.com",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-09-25T04:28:48.026Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 4,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$uUWXWWP5rLXvALmrGSrQjL$69dMuDOrj7yyHdOK2Z3+cPnS1GQnl5PcDWIAjERVQPg=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "cliente@exemplo.com",
+    "first_name": "Cliente Exemplo",
+    "last_name": "",
+    "email": "cliente@exemplo.com",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-09-25T04:28:48.147Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "api.organizacao",
+  "pk": 1,
+  "fields": {
+    "nome": "Organização Exemplo",
+    "slug": "exemplo",
+    "descricao": "Organização de exemplo para testar a API.",
+    "dono": 2,
+    "criado_em": "2026-09-25T04:28:48.262Z",
+    "atualizado_em": "2026-09-25T04:28:48.262Z"
+  }
+},
+{
+  "model": "api.vinculo",
+  "pk": 1,
+  "fields": {
+    "usuario": 2,
+    "organizacao": 1,
+    "papel": "dono",
+    "criado_em": "2026-09-25T04:28:48.266Z",
+    "atualizado_em": "2026-09-25T04:28:48.266Z"
+  }
+},
+{
+  "model": "api.vinculo",
+  "pk": 2,
+  "fields": {
+    "usuario": 3,
+    "organizacao": 1,
+    "papel": "equipe",
+    "criado_em": "2026-09-25T04:28:48.269Z",
+    "atualizado_em": "2026-09-25T04:28:48.269Z"
+  }
+},
+{
+  "model": "api.vinculo",
+  "pk": 3,
+  "fields": {
+    "usuario": 4,
+    "organizacao": 1,
+    "papel": "cliente",
+    "criado_em": "2026-09-25T04:28:48.271Z",
+    "atualizado_em": "2026-09-25T04:28:48.271Z"
+  }
+},
+{
+  "model": "api.profissional",
+  "pk": 1,
+  "fields": {
+    "organizacao": 1,
+    "usuario": null,
+    "nome": "Ana Souza",
+    "bio": "10 anos de experiência.",
+    "foto_url": "",
+    "ativo": true,
+    "criado_em": "2026-09-25T04:28:48.275Z",
+    "atualizado_em": "2026-09-25T04:28:48.275Z"
+  }
+},
+{
+  "model": "api.profissional",
+  "pk": 2,
+  "fields": {
+    "organizacao": 1,
+    "usuario": 3,
+    "nome": "Bruno Lima",
+    "bio": "Especialista em atendimentos longos.",
+    "foto_url": "",
+    "ativo": true,
+    "criado_em": "2026-09-25T04:28:48.278Z",
+    "atualizado_em": "2026-09-25T04:28:48.284Z"
+  }
+},
+{
+  "model": "api.profissional",
+  "pk": 3,
+  "fields": {
+    "organizacao": 1,
+    "usuario": null,
+    "nome": "Carla Dias",
+    "bio": "Atende pela manhã e à tarde.",
+    "foto_url": "",
+    "ativo": true,
+    "criado_em": "2026-09-25T04:28:48.281Z",
+    "atualizado_em": "2026-09-25T04:28:48.281Z"
+  }
+},
+{
+  "model": "api.servico",
+  "pk": 1,
+  "fields": {
+    "organizacao": 1,
+    "nome": "Atendimento rápido",
+    "descricao": "Atendimento de 30 minutos.",
+    "duracao_min": 30,
+    "preco": "50.00",
+    "ativo": true,
+    "criado_em": "2026-09-25T04:28:48.298Z",
+    "atualizado_em": "2026-09-25T04:28:48.298Z",
+    "profissionais": [
+      1,
+      2,
+      3
+    ]
+  }
+},
+{
+  "model": "api.servico",
+  "pk": 2,
+  "fields": {
+    "organizacao": 1,
+    "nome": "Atendimento completo",
+    "descricao": "Atendimento de 1 hora.",
+    "duracao_min": 60,
+    "preco": "120.00",
+    "ativo": true,
+    "criado_em": "2026-09-25T04:28:48.301Z",
+    "atualizado_em": "2026-09-25T04:28:48.301Z",
+    "profissionais": [
+      1,
+      2
+    ]
+  }
+},
+{
+  "model": "api.servico",
+  "pk": 3,
+  "fields": {
+    "organizacao": 1,
+    "nome": "Retorno",
+    "descricao": "Retorno gratuito.",
+    "duracao_min": 20,
+    "preco": "0.00",
+    "ativo": true,
+    "criado_em": "2026-09-25T04:28:48.304Z",
+    "atualizado_em": "2026-09-25T04:28:48.304Z",
+    "profissionais": [
+      2,
+      3
+    ]
+  }
+},
+{
+  "model": "api.atendido",
+  "pk": 1,
+  "fields": {
+    "organizacao": 1,
+    "dono": 4,
+    "tipo": "pet",
+    "nome": "Rex",
+    "atributos": {
+      "especie": "cachorro",
+      "porte": "médio"
+    },
+    "criado_em": "2026-09-25T04:28:48.411Z",
+    "atualizado_em": "2026-09-25T04:28:48.411Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 1,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 0,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.320Z",
+    "atualizado_em": "2026-09-25T04:28:48.320Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 2,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 0,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.323Z",
+    "atualizado_em": "2026-09-25T04:28:48.323Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 3,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 1,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.325Z",
+    "atualizado_em": "2026-09-25T04:28:48.325Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 4,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 1,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.328Z",
+    "atualizado_em": "2026-09-25T04:28:48.328Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 5,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 2,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.331Z",
+    "atualizado_em": "2026-09-25T04:28:48.331Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 6,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 2,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.335Z",
+    "atualizado_em": "2026-09-25T04:28:48.335Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 7,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 3,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.337Z",
+    "atualizado_em": "2026-09-25T04:28:48.337Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 8,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 3,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.340Z",
+    "atualizado_em": "2026-09-25T04:28:48.340Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 9,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 4,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.343Z",
+    "atualizado_em": "2026-09-25T04:28:48.343Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 10,
+  "fields": {
+    "profissional": 1,
+    "dia_semana": 4,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.347Z",
+    "atualizado_em": "2026-09-25T04:28:48.347Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 11,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 0,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.350Z",
+    "atualizado_em": "2026-09-25T04:28:48.350Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 12,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 0,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.353Z",
+    "atualizado_em": "2026-09-25T04:28:48.353Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 13,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 1,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.357Z",
+    "atualizado_em": "2026-09-25T04:28:48.357Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 14,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 1,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.360Z",
+    "atualizado_em": "2026-09-25T04:28:48.360Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 15,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 2,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.363Z",
+    "atualizado_em": "2026-09-25T04:28:48.363Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 16,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 2,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.365Z",
+    "atualizado_em": "2026-09-25T04:28:48.365Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 17,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 3,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.368Z",
+    "atualizado_em": "2026-09-25T04:28:48.368Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 18,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 3,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.372Z",
+    "atualizado_em": "2026-09-25T04:28:48.372Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 19,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 4,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.375Z",
+    "atualizado_em": "2026-09-25T04:28:48.375Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 20,
+  "fields": {
+    "profissional": 2,
+    "dia_semana": 4,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.377Z",
+    "atualizado_em": "2026-09-25T04:28:48.377Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 21,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 0,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.380Z",
+    "atualizado_em": "2026-09-25T04:28:48.380Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 22,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 0,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.384Z",
+    "atualizado_em": "2026-09-25T04:28:48.384Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 23,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 1,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.387Z",
+    "atualizado_em": "2026-09-25T04:28:48.387Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 24,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 1,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.389Z",
+    "atualizado_em": "2026-09-25T04:28:48.389Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 25,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 2,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.392Z",
+    "atualizado_em": "2026-09-25T04:28:48.392Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 26,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 2,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.396Z",
+    "atualizado_em": "2026-09-25T04:28:48.396Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 27,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 3,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.399Z",
+    "atualizado_em": "2026-09-25T04:28:48.399Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 28,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 3,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.401Z",
+    "atualizado_em": "2026-09-25T04:28:48.401Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 29,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 4,
+    "hora_inicio": "08:00:00",
+    "hora_fim": "12:00:00",
+    "criado_em": "2026-09-25T04:28:48.404Z",
+    "atualizado_em": "2026-09-25T04:28:48.404Z"
+  }
+},
+{
+  "model": "api.disponibilidade",
+  "pk": 30,
+  "fields": {
+    "profissional": 3,
+    "dia_semana": 4,
+    "hora_inicio": "13:00:00",
+    "hora_fim": "18:00:00",
+    "criado_em": "2026-09-25T04:28:48.408Z",
+    "atualizado_em": "2026-09-25T04:28:48.408Z"
+  }
+},
+{
+  "model": "api.agendamento",
+  "pk": 1,
+  "fields": {
+    "organizacao": 1,
+    "servico": 1,
+    "profissional": 1,
+    "cliente": 4,
+    "atendido": null,
+    "inicio": "2026-09-21T12:00:00Z",
+    "fim": "2026-09-21T12:30:00Z",
+    "status": "concluido",
+    "observacoes": "",
+    "criado_em": "2026-09-25T04:28:48.414Z",
+    "atualizado_em": "2026-09-25T04:28:48.414Z"
+  }
+},
+{
+  "model": "api.agendamento",
+  "pk": 2,
+  "fields": {
+    "organizacao": 1,
+    "servico": 2,
+    "profissional": 2,
+    "cliente": 4,
+    "atendido": null,
+    "inicio": "2026-09-23T17:00:00Z",
+    "fim": "2026-09-23T18:00:00Z",
+    "status": "cancelado",
+    "observacoes": "",
+    "criado_em": "2026-09-25T04:28:48.421Z",
+    "atualizado_em": "2026-09-25T04:28:48.421Z"
+  }
+},
+{
+  "model": "api.agendamento",
+  "pk": 3,
+  "fields": {
+    "organizacao": 1,
+    "servico": 1,
+    "profissional": 1,
+    "cliente": 4,
+    "atendido": 1,
+    "inicio": "2026-10-05T12:00:00Z",
+    "fim": "2026-10-05T12:30:00Z",
+    "status": "confirmado",
+    "observacoes": "",
+    "criado_em": "2026-09-25T04:28:48.424Z",
+    "atualizado_em": "2026-09-25T04:28:48.424Z"
+  }
+},
+{
+  "model": "api.agendamento",
+  "pk": 4,
+  "fields": {
+    "organizacao": 1,
+    "servico": 2,
+    "profissional": 2,
+    "cliente": 4,
+    "atendido": null,
+    "inicio": "2026-10-05T13:00:00Z",
+    "fim": "2026-10-05T14:00:00Z",
+    "status": "solicitado",
+    "observacoes": "",
+    "criado_em": "2026-09-25T04:28:48.427Z",
+    "atualizado_em": "2026-09-25T04:28:48.427Z"
+  }
+},
+{
+  "model": "api.agendamento",
+  "pk": 5,
+  "fields": {
+    "organizacao": 1,
+    "servico": 3,
+    "profissional": 3,
+    "cliente": 4,
+    "atendido": null,
+    "inicio": "2026-10-06T18:00:00Z",
+    "fim": "2026-10-06T18:20:00Z",
+    "status": "solicitado",
+    "observacoes": "",
+    "criado_em": "2026-09-25T04:28:48.430Z",
+    "atualizado_em": "2026-09-25T04:28:48.430Z"
+  }
+},
+{
+  "model": "api.avaliacao",
+  "pk": 1,
+  "fields": {
+    "agendamento": 1,
+    "nota": 5,
+    "comentario": "Ótimo atendimento!",
+    "criado_em": "2026-09-25T04:28:48.418Z",
+    "atualizado_em": "2026-09-25T04:28:48.418Z"
+  }
+}
+]

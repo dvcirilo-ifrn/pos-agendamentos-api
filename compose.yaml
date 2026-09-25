@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:15-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/dvcirilo-ifrn/pos-agendamentos-api:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ${SERVER_STATIC_ROOT}:/app/staticfiles
+      - ${SOCKET_DIR}:/run/sockets
+    env_file:
+      - .env
+    environment:
+      - IMAGE_TAG=${IMAGE_TAG:-latest}
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
