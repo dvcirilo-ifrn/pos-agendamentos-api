@@ -1,7 +1,8 @@
 import django_filters
 from django.db.models import ProtectedError
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
-from rest_framework import generics, status
+from rest_framework import generics, mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -24,6 +25,7 @@ from .permissions import (
     DonoOuEquipeOuSomenteLeitura,
     DonoOuSomenteLeitura,
     MembroDaOrganizacao,
+    get_vinculo,
 )
 from .serializers import (
     AgendamentoSerializer,
@@ -95,14 +97,8 @@ class RenovarView(TokenRefreshView):
 )
 class EuView(APIView):
     def get(self, request):
-        dados = {
-            "id": request.user.id,
-            "first_name": request.user.first_name,
-            "email": request.user.email,
-            "papel": request.vinculo.papel,
-            "organizacao": request.organizacao,
-        }
-        return Response(EuSerializer(dados).data)
+        serializer = EuSerializer(request.user, context={"request": request})
+        return Response(serializer.data)
 
 
 @extend_schema_view(
@@ -115,37 +111,21 @@ class OrganizacaoView(generics.RetrieveUpdateAPIView):
     http_method_names = ["get", "patch", "head", "options"]
 
     def get_object(self):
-        return self.request.organizacao
+        return get_vinculo(self.request).organizacao
 
 
 @extend_schema_view(
-    get=extend_schema(
+    list=extend_schema(
         summary="Listar profissionais",
         description="Clientes veem apenas os profissionais ativos.",
     ),
-    post=extend_schema(summary="Criar profissional", description="Apenas **dono** ou **equipe**."),
-)
-class ProfissionalListView(generics.ListCreateAPIView):
-    queryset = Profissional.objects.none()
-    serializer_class = ProfissionalSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
-    filterset_fields = ["ativo", "servicos"]
-
-    def get_queryset(self):
-        profissionais = Profissional.objects.filter(organizacao=self.request.organizacao)
-        if not self.request.vinculo.pode_gerenciar:
-            profissionais = profissionais.filter(ativo=True)
-        return profissionais.prefetch_related("servicos")
-
-    def perform_create(self, serializer):
-        serializer.save(organizacao=self.request.organizacao)
-
-
-@extend_schema_view(
-    get=extend_schema(summary="Ver profissional"),
-    put=extend_schema(summary="Editar profissional", description="Apenas **dono** ou **equipe**."),
-    patch=extend_schema(summary="Editar profissional (parcial)", description="Apenas **dono** ou **equipe**."),
-    delete=extend_schema(
+    create=extend_schema(summary="Criar profissional", description="Apenas **dono** ou **equipe**."),
+    retrieve=extend_schema(summary="Ver profissional"),
+    update=extend_schema(summary="Editar profissional", description="Apenas **dono** ou **equipe**."),
+    partial_update=extend_schema(
+        summary="Editar profissional (parcial)", description="Apenas **dono** ou **equipe**."
+    ),
+    destroy=extend_schema(
         summary="Excluir profissional",
         description=(
             "Apenas **dono** ou **equipe**. Profissionais com agendamentos não podem ser "
@@ -153,15 +133,22 @@ class ProfissionalListView(generics.ListCreateAPIView):
         ),
     ),
 )
-class ProfissionalDetailView(generics.RetrieveUpdateDestroyAPIView):
+class ProfissionalViewSet(viewsets.ModelViewSet):
+    queryset = Profissional.objects.all()
     serializer_class = ProfissionalSerializer
     permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
+    filterset_fields = ["ativo", "servicos"]
 
     def get_queryset(self):
-        profissionais = Profissional.objects.filter(organizacao=self.request.organizacao)
-        if not self.request.vinculo.pode_gerenciar:
+        profissionais = Profissional.objects.filter(
+            organizacao_id=self.request.auth["organizacao_id"]
+        )
+        if not get_vinculo(self.request).pode_gerenciar:
             profissionais = profissionais.filter(ativo=True)
-        return profissionais
+        return profissionais.prefetch_related("servicos")
+
+    def perform_create(self, serializer):
+        serializer.save(organizacao_id=self.request.auth["organizacao_id"])
 
     def perform_destroy(self, instance):
         try:
@@ -171,30 +158,14 @@ class ProfissionalDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 @extend_schema_view(
-    get=extend_schema(summary="Listar serviços", description="Clientes veem apenas os serviços ativos."),
-    post=extend_schema(summary="Criar serviço", description="Apenas **dono** ou **equipe**."),
-)
-class ServicoListView(generics.ListCreateAPIView):
-    queryset = Servico.objects.none()
-    serializer_class = ServicoSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
-    filterset_fields = ["ativo", "profissionais"]
-
-    def get_queryset(self):
-        servicos = Servico.objects.filter(organizacao=self.request.organizacao)
-        if not self.request.vinculo.pode_gerenciar:
-            servicos = servicos.filter(ativo=True)
-        return servicos.prefetch_related("profissionais")
-
-    def perform_create(self, serializer):
-        serializer.save(organizacao=self.request.organizacao)
-
-
-@extend_schema_view(
-    get=extend_schema(summary="Ver serviço"),
-    put=extend_schema(summary="Editar serviço", description="Apenas **dono** ou **equipe**."),
-    patch=extend_schema(summary="Editar serviço (parcial)", description="Apenas **dono** ou **equipe**."),
-    delete=extend_schema(
+    list=extend_schema(summary="Listar serviços", description="Clientes veem apenas os serviços ativos."),
+    create=extend_schema(summary="Criar serviço", description="Apenas **dono** ou **equipe**."),
+    retrieve=extend_schema(summary="Ver serviço"),
+    update=extend_schema(summary="Editar serviço", description="Apenas **dono** ou **equipe**."),
+    partial_update=extend_schema(
+        summary="Editar serviço (parcial)", description="Apenas **dono** ou **equipe**."
+    ),
+    destroy=extend_schema(
         summary="Excluir serviço",
         description=(
             "Apenas **dono** ou **equipe**. Serviços com agendamentos não podem ser "
@@ -202,15 +173,20 @@ class ServicoListView(generics.ListCreateAPIView):
         ),
     ),
 )
-class ServicoDetailView(generics.RetrieveUpdateDestroyAPIView):
+class ServicoViewSet(viewsets.ModelViewSet):
+    queryset = Servico.objects.all()
     serializer_class = ServicoSerializer
     permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
+    filterset_fields = ["ativo", "profissionais"]
 
     def get_queryset(self):
-        servicos = Servico.objects.filter(organizacao=self.request.organizacao)
-        if not self.request.vinculo.pode_gerenciar:
+        servicos = Servico.objects.filter(organizacao_id=self.request.auth["organizacao_id"])
+        if not get_vinculo(self.request).pode_gerenciar:
             servicos = servicos.filter(ativo=True)
-        return servicos
+        return servicos.prefetch_related("profissionais")
+
+    def perform_create(self, serializer):
+        serializer.save(organizacao_id=self.request.auth["organizacao_id"])
 
     def perform_destroy(self, instance):
         try:
@@ -220,84 +196,60 @@ class ServicoDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 @extend_schema_view(
-    get=extend_schema(
+    list=extend_schema(
         summary="Listar disponibilidades",
         description="Horários semanais de trabalho. Filtre por `profissional` e `dia_semana`.",
     ),
-    post=extend_schema(summary="Criar disponibilidade", description="Apenas **dono** ou **equipe**."),
+    create=extend_schema(summary="Criar disponibilidade", description="Apenas **dono** ou **equipe**."),
+    retrieve=extend_schema(summary="Ver disponibilidade"),
+    update=extend_schema(summary="Editar disponibilidade", description="Apenas **dono** ou **equipe**."),
+    partial_update=extend_schema(
+        summary="Editar disponibilidade (parcial)", description="Apenas **dono** ou **equipe**."
+    ),
+    destroy=extend_schema(summary="Excluir disponibilidade", description="Apenas **dono** ou **equipe**."),
 )
-class DisponibilidadeListView(generics.ListCreateAPIView):
-    queryset = Disponibilidade.objects.none()
+class DisponibilidadeViewSet(viewsets.ModelViewSet):
+    queryset = Disponibilidade.objects.all()
     serializer_class = DisponibilidadeSerializer
     permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
     filterset_fields = ["profissional", "dia_semana"]
 
     def get_queryset(self):
         disponibilidades = Disponibilidade.objects.filter(
-            profissional__organizacao=self.request.organizacao
+            profissional__organizacao_id=self.request.auth["organizacao_id"]
         )
-        if not self.request.vinculo.pode_gerenciar:
+        if not get_vinculo(self.request).pode_gerenciar:
             disponibilidades = disponibilidades.filter(profissional__ativo=True)
         return disponibilidades
 
 
 @extend_schema_view(
-    get=extend_schema(summary="Ver disponibilidade"),
-    put=extend_schema(summary="Editar disponibilidade", description="Apenas **dono** ou **equipe**."),
-    patch=extend_schema(summary="Editar disponibilidade (parcial)", description="Apenas **dono** ou **equipe**."),
-    delete=extend_schema(summary="Excluir disponibilidade", description="Apenas **dono** ou **equipe**."),
-)
-class DisponibilidadeDetailView(generics.RetrieveUpdateDestroyAPIView):
-    serializer_class = DisponibilidadeSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
-
-    def get_queryset(self):
-        disponibilidades = Disponibilidade.objects.filter(
-            profissional__organizacao=self.request.organizacao
-        )
-        if not self.request.vinculo.pode_gerenciar:
-            disponibilidades = disponibilidades.filter(profissional__ativo=True)
-        return disponibilidades
-
-
-@extend_schema_view(
-    get=extend_schema(
+    list=extend_schema(
         summary="Listar atendidos",
         description="Clientes veem apenas os seus. Dono e equipe veem todos da organização.",
     ),
-    post=extend_schema(summary="Criar atendido", description="Apenas **clientes**."),
+    create=extend_schema(summary="Criar atendido", description="Apenas **clientes**."),
+    retrieve=extend_schema(summary="Ver atendido"),
+    update=extend_schema(summary="Editar atendido", description="Apenas o cliente dono do atendido."),
+    partial_update=extend_schema(
+        summary="Editar atendido (parcial)", description="Apenas o cliente dono do atendido."
+    ),
+    destroy=extend_schema(summary="Excluir atendido", description="Apenas o cliente dono do atendido."),
 )
-class AtendidoListView(generics.ListCreateAPIView):
-    queryset = Atendido.objects.none()
+class AtendidoViewSet(viewsets.ModelViewSet):
+    queryset = Atendido.objects.all()
     serializer_class = AtendidoSerializer
     permission_classes = [MembroDaOrganizacao, ClienteOuSomenteLeitura]
     filterset_fields = ["tipo"]
 
     def get_queryset(self):
-        atendidos = Atendido.objects.filter(organizacao=self.request.organizacao)
-        if self.request.vinculo.papel == Vinculo.CLIENTE:
+        atendidos = Atendido.objects.filter(organizacao_id=self.request.auth["organizacao_id"])
+        if get_vinculo(self.request).papel == Vinculo.CLIENTE:
             atendidos = atendidos.filter(dono=self.request.user)
         return atendidos
 
     def perform_create(self, serializer):
-        serializer.save(organizacao=self.request.organizacao, dono=self.request.user)
-
-
-@extend_schema_view(
-    get=extend_schema(summary="Ver atendido"),
-    put=extend_schema(summary="Editar atendido", description="Apenas o cliente dono do atendido."),
-    patch=extend_schema(summary="Editar atendido (parcial)", description="Apenas o cliente dono do atendido."),
-    delete=extend_schema(summary="Excluir atendido", description="Apenas o cliente dono do atendido."),
-)
-class AtendidoDetailView(generics.RetrieveUpdateDestroyAPIView):
-    serializer_class = AtendidoSerializer
-    permission_classes = [MembroDaOrganizacao, ClienteOuSomenteLeitura]
-
-    def get_queryset(self):
-        atendidos = Atendido.objects.filter(organizacao=self.request.organizacao)
-        if self.request.vinculo.papel == Vinculo.CLIENTE:
-            atendidos = atendidos.filter(dono=self.request.user)
-        return atendidos
+        serializer.save(organizacao_id=self.request.auth["organizacao_id"], dono=self.request.user)
 
 
 class AgendamentoFilter(django_filters.FilterSet):
@@ -309,15 +261,8 @@ class AgendamentoFilter(django_filters.FilterSet):
         fields = ["status", "profissional", "servico", "atendido", "data_inicio", "data_fim"]
 
 
-def agendamentos_visiveis(request):
-    agendamentos = Agendamento.objects.filter(organizacao=request.organizacao)
-    if request.vinculo.papel == Vinculo.CLIENTE:
-        agendamentos = agendamentos.filter(cliente=request.user)
-    return agendamentos.select_related("servico", "profissional", "cliente", "atendido")
-
-
 @extend_schema_view(
-    get=extend_schema(
+    list=extend_schema(
         summary="Listar agendamentos",
         description=(
             "Clientes veem apenas os seus. Dono e equipe veem todos da organização.\n\n"
@@ -325,7 +270,7 @@ def agendamentos_visiveis(request):
             "consideram o dia de início do agendamento."
         ),
     ),
-    post=extend_schema(
+    create=extend_schema(
         summary="Criar agendamento",
         description=(
             "Apenas **clientes**. O agendamento é criado com status `solicitado`.\n\n"
@@ -338,90 +283,70 @@ def agendamentos_visiveis(request):
             "Dica: use `/api/horarios-livres/` para descobrir os horários disponíveis."
         ),
     ),
+    retrieve=extend_schema(summary="Ver agendamento"),
 )
-class AgendamentoListView(generics.ListCreateAPIView):
-    queryset = Agendamento.objects.none()
+class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
+    queryset = Agendamento.objects.all()
     serializer_class = AgendamentoSerializer
     permission_classes = [MembroDaOrganizacao, ClienteOuSomenteLeitura]
     filterset_class = AgendamentoFilter
 
     def get_queryset(self):
-        return agendamentos_visiveis(self.request)
+        agendamentos = Agendamento.objects.filter(
+            organizacao_id=self.request.auth["organizacao_id"]
+        )
+        if get_vinculo(self.request).papel == Vinculo.CLIENTE:
+            agendamentos = agendamentos.filter(cliente=self.request.user)
+        return agendamentos.select_related("servico", "profissional", "cliente", "atendido")
 
     def perform_create(self, serializer):
-        serializer.save(organizacao=self.request.organizacao, cliente=self.request.user)
-
-
-@extend_schema(summary="Ver agendamento")
-class AgendamentoDetailView(generics.RetrieveAPIView):
-    serializer_class = AgendamentoSerializer
-
-    def get_queryset(self):
-        return agendamentos_visiveis(self.request)
-
-
-def mudar_status(agendamento, novo_status):
-    if not agendamento.pode_mudar_para(novo_status):
-        return Response(
-            {"detail": f"Não é possível mudar de '{agendamento.status}' para '{novo_status}'."},
-            status=status.HTTP_400_BAD_REQUEST,
+        serializer.save(
+            organizacao_id=self.request.auth["organizacao_id"], cliente=self.request.user
         )
-    agendamento.status = novo_status
-    agendamento.save()
-    return Response(AgendamentoSerializer(agendamento).data)
 
+    def mudar_status(self, novo_status):
+        agendamento = self.get_object()
+        if not agendamento.pode_mudar_para(novo_status):
+            return Response(
+                {"detail": f"Não é possível mudar de '{agendamento.status}' para '{novo_status}'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        agendamento.status = novo_status
+        agendamento.save()
+        return Response(self.get_serializer(agendamento).data)
 
-@extend_schema(
-    summary="Confirmar agendamento",
-    description="Apenas **dono** ou **equipe**. Muda o status de `solicitado` para `confirmado`.",
-    request=None,
-    responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
-)
-class ConfirmarAgendamentoView(generics.GenericAPIView):
-    serializer_class = AgendamentoSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipe]
+    @extend_schema(
+        summary="Confirmar agendamento",
+        description="Apenas **dono** ou **equipe**. Muda o status de `solicitado` para `confirmado`.",
+        request=None,
+        responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
+    )
+    @action(detail=True, methods=["post"], permission_classes=[MembroDaOrganizacao, DonoOuEquipe])
+    def confirmar(self, request, pk=None):
+        return self.mudar_status(Agendamento.CONFIRMADO)
 
-    def get_queryset(self):
-        return agendamentos_visiveis(self.request)
+    @extend_schema(
+        summary="Concluir agendamento",
+        description="Apenas **dono** ou **equipe**. Muda o status de `confirmado` para `concluido`.",
+        request=None,
+        responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
+    )
+    @action(detail=True, methods=["post"], permission_classes=[MembroDaOrganizacao, DonoOuEquipe])
+    def concluir(self, request, pk=None):
+        return self.mudar_status(Agendamento.CONCLUIDO)
 
-    def post(self, request, pk):
-        return mudar_status(self.get_object(), Agendamento.CONFIRMADO)
-
-
-@extend_schema(
-    summary="Concluir agendamento",
-    description="Apenas **dono** ou **equipe**. Muda o status de `confirmado` para `concluido`.",
-    request=None,
-    responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
-)
-class ConcluirAgendamentoView(generics.GenericAPIView):
-    serializer_class = AgendamentoSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipe]
-
-    def get_queryset(self):
-        return agendamentos_visiveis(self.request)
-
-    def post(self, request, pk):
-        return mudar_status(self.get_object(), Agendamento.CONCLUIDO)
-
-
-@extend_schema(
-    summary="Cancelar agendamento",
-    description=(
-        "Clientes cancelam os próprios agendamentos; dono e equipe cancelam qualquer um. "
-        "Só é possível cancelar agendamentos `solicitado` ou `confirmado`."
-    ),
-    request=None,
-    responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
-)
-class CancelarAgendamentoView(generics.GenericAPIView):
-    serializer_class = AgendamentoSerializer
-
-    def get_queryset(self):
-        return agendamentos_visiveis(self.request)
-
-    def post(self, request, pk):
-        return mudar_status(self.get_object(), Agendamento.CANCELADO)
+    @extend_schema(
+        summary="Cancelar agendamento",
+        description=(
+            "Clientes cancelam os próprios agendamentos; dono e equipe cancelam qualquer um. "
+            "Só é possível cancelar agendamentos `solicitado` ou `confirmado`."
+        ),
+        request=None,
+        responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
+    )
+    @action(detail=True, methods=["post"], permission_classes=[MembroDaOrganizacao])
+    def cancelar(self, request, pk=None):
+        return self.mudar_status(Agendamento.CANCELADO)
 
 
 @extend_schema(
@@ -443,7 +368,7 @@ class HorariosLivresView(APIView):
         dados = parametros.validated_data
 
         servico = Servico.objects.filter(
-            organizacao=request.organizacao, ativo=True, id=dados["servico"]
+            organizacao_id=request.auth["organizacao_id"], ativo=True, id=dados["servico"]
         ).first()
         if servico is None:
             raise ValidationError({"servico": "Serviço não encontrado."})
@@ -471,22 +396,22 @@ class AvaliacaoFilter(django_filters.FilterSet):
 
 
 @extend_schema_view(
-    get=extend_schema(
+    list=extend_schema(
         summary="Listar avaliações",
         description="Use `?profissional=<id>` para ver as avaliações de um profissional.",
     ),
-    post=extend_schema(
+    create=extend_schema(
         summary="Avaliar agendamento",
         description="Apenas o **cliente** do agendamento, e somente se ele estiver `concluido`. Uma avaliação por agendamento.",
     ),
 )
-class AvaliacaoListView(generics.ListCreateAPIView):
-    queryset = Avaliacao.objects.none()
+class AvaliacaoViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    queryset = Avaliacao.objects.all()
     serializer_class = AvaliacaoSerializer
     permission_classes = [MembroDaOrganizacao, ClienteOuSomenteLeitura]
     filterset_class = AvaliacaoFilter
 
     def get_queryset(self):
         return Avaliacao.objects.filter(
-            agendamento__organizacao=self.request.organizacao
+            agendamento__organizacao_id=self.request.auth["organizacao_id"]
         ).select_related("agendamento__cliente")
