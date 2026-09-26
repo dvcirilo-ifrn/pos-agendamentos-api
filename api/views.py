@@ -14,7 +14,7 @@ from .models import (
     Atendido,
     Disponibilidade,
     Organizacao,
-    Profissional,
+    Recurso,
     Servico,
 )
 from .serializers import (
@@ -28,7 +28,7 @@ from .serializers import (
     HorariosLivresSerializer,
     LoginSerializer,
     OrganizacaoSerializer,
-    ProfissionalSerializer,
+    RecursoSerializer,
     ServicoSerializer,
     TokensSerializer,
 )
@@ -99,7 +99,7 @@ class OrganizacaoView(generics.RetrieveUpdateAPIView):
     """
     Dados da organização do usuário logado.
 
-    O `PATCH` exige a permissão `api.change_organizacao` (grupo Dono).
+    O `PATCH` exige a permissão `api.change_organizacao` (grupo Administrador).
     """
 
     queryset = Organizacao.objects.all()
@@ -111,7 +111,7 @@ class OrganizacaoView(generics.RetrieveUpdateAPIView):
         return self.request.user.organizacao
 
 
-class ProfissionalViewSet(
+class RecursoViewSet(
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
@@ -119,29 +119,30 @@ class ProfissionalViewSet(
     viewsets.GenericViewSet,
 ):
     """
-    Quem realiza os atendimentos.
+    Quem ou o que atende os agendamentos: uma pessoa (barbeiro, médico,
+    professor...) ou um espaço/equipamento (sala, laboratório, quadra...).
 
-    Criar e editar exige as permissões `api.add_profissional` e
-    `api.change_profissional` (grupos Dono e Equipe). Não há exclusão:
-    use `ativo: false`. Quem não pode editar vê apenas os profissionais ativos.
+    Criar e editar exige as permissões `api.add_recurso` e
+    `api.change_recurso` (grupo Administrador). Não há exclusão:
+    use `ativo: false`. Quem não pode editar vê apenas os recursos ativos.
 
-    `capacidade` é quantos agendamentos o profissional atende ao mesmo tempo:
+    `capacidade` é quantos agendamentos o recurso atende ao mesmo tempo:
     1 para um atendimento individual, ou mais para aulas em grupo, salas e
     laboratórios.
     """
 
-    queryset = Profissional.objects.all()
-    serializer_class = ProfissionalSerializer
+    queryset = Recurso.objects.all()
+    serializer_class = RecursoSerializer
     permission_classes = [DjangoModelPermissions]
     filterset_fields = ["ativo", "servicos"]
 
     def get_queryset(self):
-        profissionais = Profissional.objects.filter(
+        recursos = Recurso.objects.filter(
             organizacao_id=self.request.user.organizacao_id
         )
-        if not self.request.user.has_perm("api.change_profissional"):
-            profissionais = profissionais.filter(ativo=True)
-        return profissionais.prefetch_related("servicos")
+        if not self.request.user.has_perm("api.change_recurso"):
+            recursos = recursos.filter(ativo=True)
+        return recursos.prefetch_related("servicos")
 
     def perform_create(self, serializer):
         serializer.save(organizacao_id=self.request.user.organizacao_id)
@@ -158,20 +159,20 @@ class ServicoViewSet(
     O que a organização oferece.
 
     Criar e editar exige as permissões `api.add_servico` e `api.change_servico`
-    (grupos Dono e Equipe). Não há exclusão: use `ativo: false`. Quem não pode
+    (grupo Administrador). Não há exclusão: use `ativo: false`. Quem não pode
     editar vê apenas os serviços ativos.
     """
 
     queryset = Servico.objects.all()
     serializer_class = ServicoSerializer
     permission_classes = [DjangoModelPermissions]
-    filterset_fields = ["ativo", "profissionais"]
+    filterset_fields = ["ativo", "recursos"]
 
     def get_queryset(self):
         servicos = Servico.objects.filter(organizacao_id=self.request.user.organizacao_id)
         if not self.request.user.has_perm("api.change_servico"):
             servicos = servicos.filter(ativo=True)
-        return servicos.prefetch_related("profissionais")
+        return servicos.prefetch_related("recursos")
 
     def perform_create(self, serializer):
         serializer.save(organizacao_id=self.request.user.organizacao_id)
@@ -179,23 +180,23 @@ class ServicoViewSet(
 
 class DisponibilidadeViewSet(viewsets.ModelViewSet):
     """
-    Horários semanais de trabalho de cada profissional.
+    Horários semanais de funcionamento de cada recurso.
 
     Alterar exige as permissões `api.add/change/delete_disponibilidade`
-    (grupos Dono e Equipe). Filtre por `profissional` e `dia_semana`.
+    (grupo Administrador). Filtre por `recurso` e `dia_semana`.
     """
 
     queryset = Disponibilidade.objects.all()
     serializer_class = DisponibilidadeSerializer
     permission_classes = [DjangoModelPermissions]
-    filterset_fields = ["profissional", "dia_semana"]
+    filterset_fields = ["recurso", "dia_semana"]
 
     def get_queryset(self):
         disponibilidades = Disponibilidade.objects.filter(
-            profissional__organizacao_id=self.request.user.organizacao_id
+            recurso__organizacao_id=self.request.user.organizacao_id
         )
         if not self.request.user.has_perm("api.change_disponibilidade"):
-            disponibilidades = disponibilidades.filter(profissional__ativo=True)
+            disponibilidades = disponibilidades.filter(recurso__ativo=True)
         return disponibilidades
 
 
@@ -228,7 +229,7 @@ class AgendamentoFilter(django_filters.FilterSet):
 
     class Meta:
         model = Agendamento
-        fields = ["status", "profissional", "servico", "atendido", "data_inicio", "data_fim"]
+        fields = ["status", "recurso", "servico", "atendido", "data_inicio", "data_fim"]
 
 
 class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
@@ -239,11 +240,11 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
     começa como `solicitado`, e o `fim` é calculado pela duração do serviço.
 
     Regras ao criar:
-    - o profissional precisa realizar o serviço;
+    - o recurso precisa realizar o serviço;
     - o atendido (opcional) precisa ser do próprio cliente;
     - a mesma pessoa (o cliente ou o atendido) não pode ter dois agendamentos
       ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
-    - o profissional precisa ter vaga no horário: ele atende até `capacidade`
+    - o recurso precisa ter vaga no horário: ele atende até `capacidade`
       agendamentos ativos ao mesmo tempo.
 
     Use `/api/horarios-livres/` para descobrir os horários disponíveis.
@@ -264,7 +265,7 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
         )
         if not self.request.user.has_perm("api.view_agendamento"):
             agendamentos = agendamentos.filter(cliente=self.request.user)
-        return agendamentos.select_related("servico", "profissional", "cliente", "atendido")
+        return agendamentos.select_related("servico", "recurso", "cliente", "atendido")
 
     def perform_create(self, serializer):
         serializer.save(
@@ -347,19 +348,19 @@ class AvaliacaoViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
     Avaliações dos agendamentos concluídos, visíveis para todos da organização.
 
-    Use `?profissional=<id>` para ver as avaliações de um profissional.
+    Use `?recurso=<id>` para ver as avaliações de um recurso.
     Para avaliar, use `POST /api/agendamentos/{id}/avaliar/`.
     """
 
     queryset = Agendamento.objects.all()
     serializer_class = AvaliacaoSerializer
-    filterset_fields = ["profissional", "servico", "nota"]
+    filterset_fields = ["recurso", "servico", "nota"]
 
     def get_queryset(self):
         return (
             Agendamento.objects.filter(organizacao_id=self.request.user.organizacao_id)
             .exclude(nota=None)
-            .select_related("cliente", "servico", "profissional")
+            .select_related("cliente", "servico", "recurso")
             .order_by("-inicio")
         )
 
@@ -372,11 +373,11 @@ class HorariosLivresView(APIView):
     """
     Horários de início disponíveis em um dia, para um serviço.
 
-    O cálculo usa as disponibilidades do profissional naquele dia da semana,
+    O cálculo usa as disponibilidades do recurso naquele dia da semana,
     a duração do serviço e os agendamentos ativos já existentes. Os horários
     são sugeridos a cada 15 minutos e horários passados não aparecem.
 
-    Sem `profissional`, retorna uma entrada para cada profissional ativo que
+    Sem `recurso`, retorna uma entrada para cada recurso ativo que
     realiza o serviço.
     """
 
@@ -391,16 +392,16 @@ class HorariosLivresView(APIView):
         if servico is None:
             raise ValidationError({"servico": "Serviço não encontrado."})
 
-        profissionais = servico.profissionais.filter(ativo=True)
-        if "profissional" in dados:
-            profissionais = profissionais.filter(id=dados["profissional"])
+        recursos = servico.recursos.filter(ativo=True)
+        if "recurso" in dados:
+            recursos = recursos.filter(id=dados["recurso"])
 
         resultado = [
             {
-                "profissional": profissional,
-                "horarios": profissional.horarios_livres(servico, dados["data"]),
+                "recurso": recurso,
+                "horarios": recurso.horarios_livres(servico, dados["data"]),
             }
-            for profissional in profissionais
+            for recurso in recursos
         ]
         serializer = HorariosLivresSerializer(resultado, many=True, context={"request": request})
         return Response(serializer.data)

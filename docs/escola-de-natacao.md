@@ -2,16 +2,18 @@
 
 App de exemplo que usa **todos os recursos da API**, sem nenhuma alteração nela. Serve como referência de escopo para os projetos das equipes.
 
-A Escola de Natação oferece aulas para adultos e crianças. Alunos adultos agendam aulas para si; responsáveis agendam aulas para os filhos; quem nada e tem filhos faz as duas coisas. O **dono** da escola gerencia toda a operação: professores, serviços, horários e a agenda.
+A Escola de Natação oferece aulas para adultos e crianças. Alunos adultos agendam aulas para si; responsáveis agendam aulas para os filhos; quem nada e tem filhos faz as duas coisas. O **administrador** da escola gerencia toda a operação: professores, serviços, horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
+
+Na API, cada professor é um **recurso**: o app mostra "Professor" onde a API diz "recurso".
 
 ## 1. Perfis de usuário
 
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
 | Aluno / responsável | `Cliente` | cadastra alunos; agenda, cancela e avalia aulas |
-| Dono | `Dono` | gerencia a escola, os professores, os serviços e os horários; confirma, conclui e cancela aulas |
+| Administrador | `Administrador` | gerencia a escola, os professores, os serviços e os horários; confirma, conclui e cancela aulas |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo (ver seção 6).
 
@@ -20,12 +22,12 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 ### No admin (feita pelo professor da disciplina)
 
 1. Criar a organização `escola-de-natacao`;
-2. Criar o usuário do dono no grupo `Dono` (*username* `escola-de-natacao:email`).
+2. Criar o usuário do administrador no grupo `Administrador` (*username* `escola-de-natacao:email`).
 
-### Pelo app, logado como dono
+### Pelo app, logado como administrador
 
 1. Enviar o logo e a descrição da escola (`PATCH /organizacao/`, multipart);
-2. Cadastrar os professores (`POST /profissionais/`) com foto e bio;
+2. Cadastrar os professores (`POST /recursos/`) com foto e bio;
 3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os professores que o oferecem:
 
 | Serviço | Duração | Preço |
@@ -66,8 +68,8 @@ Os dados de cada aluno ficam em `atributos` (JSON livre). Formato adotado pelo a
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "escola-de-natacao"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
-| Professores | `GET /profissionais/` (foto, bio, serviços) |
-| Avaliações de um professor | `GET /avaliacoes/?profissional=<id>` (paginado) |
+| Professores | `GET /recursos/` (foto, bio, serviços) |
+| Avaliações de um professor | `GET /avaliacoes/?recurso=<id>` (paginado) |
 
 ### 4.2 Aluno / responsável
 
@@ -81,18 +83,18 @@ Os dados de cada aluno ficam em `atributos` (JSON livre). Formato adotado pelo a
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
 | Detalhe da aula | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
 
-### 4.3 Dono
+### 4.3 Administrador
 
 | Tela | Endpoints |
 |------|-----------|
 | Aulas a confirmar | `GET /agendamentos/?status=solicitado` |
-| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por professor (`profissional`) |
+| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por professor (`recurso`) |
 | Ficha do aluno | `GET /atendidos/{id}/` (restrições de saúde e contato de emergência) |
 | Confirmar, concluir e cancelar aulas | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados da escola (nome, descrição, logo) | `PATCH /organizacao/` |
-| Professores (criar, editar, desativar) | `POST` e `PATCH /profissionais/`; "desativar" é `ativo: false` |
+| Professores (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários dos professores | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?profissional=<id>` |
+| Horários dos professores | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
 ## 5. Fluxos
 
@@ -106,8 +108,8 @@ Os dados de cada aluno ficam em `atributos` (JSON livre). Formato adotado pelo a
 1. **Para quem?** Escolhe um aluno da lista. A opção "Eu" usa o titular, criando-o se ainda não existir;
 2. **Qual aula?** `GET /servicos/`, com imagem, duração e preço;
 3. **Com quem?** Um professor específico ou "qualquer professor";
-4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&profissional=<id>` se escolheu um professor). Mostra os horários agrupados por professor;
-5. **Confirmação:** `POST /agendamentos/` com `servico`, `profissional`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "primeira aula, tem medo de água");
+4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu um professor). Mostra os horários agrupados por professor;
+5. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "primeira aula, tem medo de água");
 6. A aula aparece em "Próximas aulas" como **solicitada**.
 
 Se outra pessoa reservar o mesmo horário antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta ao passo 4.
@@ -115,9 +117,9 @@ Se outra pessoa reservar o mesmo horário antes, a API responde **400** em `inic
 ### 5.3 Ciclo de vida da aula
 
 ```
-solicitado ──(dono confirma)──> confirmado ──(dono conclui)──> concluido ──(aluno avalia)
-     │                              │
-     └──(aluno ou dono cancela)─────┴──> cancelado
+solicitado ──(administrador confirma)──> confirmado ──(administrador conclui)──> concluido ──(aluno avalia)
+     │                                   │
+     └───────────────────────────────────┴──> cancelado (aluno ou administrador cancela)
 ```
 
 ### 5.4 Avaliar
@@ -154,8 +156,8 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Alunos: titular e dependentes, com foto e atributos;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem professor escolhido;
 - [ ] Próximas aulas e histórico, com paginação;
-- [ ] Dono: aulas a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Dono: dados da escola, professores, serviços e horários, com envio de imagens;
+- [ ] Administrador: aulas a confirmar, agenda do dia, confirmar, concluir e cancelar;
+- [ ] Administrador: dados da escola, professores, serviços e horários, com envio de imagens;
 - [ ] Avaliação de aulas e avaliações no perfil do professor;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

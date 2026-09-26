@@ -13,7 +13,7 @@ from .models import (
     Atendido,
     Disponibilidade,
     Organizacao,
-    Profissional,
+    Recurso,
     Servico,
 )
 
@@ -115,40 +115,33 @@ class EuSerializer(serializers.ModelSerializer):
         return sorted(usuario.get_all_permissions())
 
 
-class ProfissionalSerializer(serializers.ModelSerializer):
+class RecursoSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Profissional
-        fields = ["id", "nome", "bio", "foto", "capacidade", "ativo", "usuario", "servicos"]
+        model = Recurso
+        fields = ["id", "nome", "bio", "foto", "capacidade", "ativo", "servicos"]
         read_only_fields = ["servicos"]
         extra_kwargs = {
-            "capacidade": {"help_text": "Quantos agendamentos o profissional atende ao mesmo tempo (padrão: 1)."},
+            "capacidade": {"help_text": "Quantos agendamentos o recurso atende ao mesmo tempo (padrão: 1)."},
             "foto": {"allow_null": True, "help_text": AJUDA_IMAGEM},
-            "usuario": {"help_text": "Usuário da equipe ligado a este profissional (opcional)."},
         }
-
-    def validate_usuario(self, usuario):
-        organizacao_id = self.context["request"].user.organizacao_id
-        if usuario and usuario.organizacao_id != organizacao_id:
-            raise serializers.ValidationError("Usuário não pertence a esta organização.")
-        return usuario
 
 
 class ServicoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Servico
-        fields = ["id", "nome", "descricao", "duracao_min", "preco", "imagem", "profissionais", "ativo"]
+        fields = ["id", "nome", "descricao", "duracao_min", "preco", "imagem", "recursos", "ativo"]
         extra_kwargs = {
             "imagem": {"allow_null": True, "help_text": AJUDA_IMAGEM},
             "duracao_min": {"help_text": "Duração do serviço, em minutos."},
-            "profissionais": {"help_text": "IDs dos profissionais que realizam este serviço."},
+            "recursos": {"help_text": "IDs dos recursos que realizam este serviço."},
         }
 
-    def validate_profissionais(self, profissionais):
+    def validate_recursos(self, recursos):
         organizacao_id = self.context["request"].user.organizacao_id
-        for profissional in profissionais:
-            if profissional.organizacao_id != organizacao_id:
-                raise serializers.ValidationError(f"Profissional {profissional.id} não encontrado.")
-        return profissionais
+        for recurso in recursos:
+            if recurso.organizacao_id != organizacao_id:
+                raise serializers.ValidationError(f"Recurso {recurso.id} não encontrado.")
+        return recursos
 
 
 class DisponibilidadeSerializer(serializers.ModelSerializer):
@@ -156,15 +149,15 @@ class DisponibilidadeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Disponibilidade
-        fields = ["id", "profissional", "dia_semana", "dia_semana_nome", "hora_inicio", "hora_fim"]
+        fields = ["id", "recurso", "dia_semana", "dia_semana_nome", "hora_inicio", "hora_fim"]
         extra_kwargs = {
             "dia_semana": {"help_text": "0 = segunda-feira, 1 = terça-feira, ..., 6 = domingo."},
         }
 
-    def validate_profissional(self, profissional):
-        if profissional.organizacao_id != self.context["request"].user.organizacao_id:
-            raise serializers.ValidationError("Profissional não encontrado.")
-        return profissional
+    def validate_recurso(self, recurso):
+        if recurso.organizacao_id != self.context["request"].user.organizacao_id:
+            raise serializers.ValidationError("Recurso não encontrado.")
+        return recurso
 
     def validate(self, dados):
         hora_inicio = dados.get("hora_inicio", getattr(self.instance, "hora_inicio", None))
@@ -188,7 +181,7 @@ class AtendidoSerializer(serializers.ModelSerializer):
 
 class AgendamentoSerializer(serializers.ModelSerializer):
     servico_nome = serializers.CharField(source="servico.nome", read_only=True)
-    profissional_nome = serializers.CharField(source="profissional.nome", read_only=True)
+    recurso_nome = serializers.CharField(source="recurso.nome", read_only=True)
     cliente_nome = serializers.CharField(source="cliente.first_name", read_only=True)
     atendido_nome = serializers.CharField(source="atendido.nome", read_only=True, default=None)
 
@@ -198,8 +191,8 @@ class AgendamentoSerializer(serializers.ModelSerializer):
             "id",
             "servico",
             "servico_nome",
-            "profissional",
-            "profissional_nome",
+            "recurso",
+            "recurso_nome",
             "cliente",
             "cliente_nome",
             "atendido",
@@ -223,10 +216,10 @@ class AgendamentoSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Serviço não encontrado.")
         return servico
 
-    def validate_profissional(self, profissional):
-        if profissional.organizacao_id != self.context["request"].user.organizacao_id or not profissional.ativo:
-            raise serializers.ValidationError("Profissional não encontrado.")
-        return profissional
+    def validate_recurso(self, recurso):
+        if recurso.organizacao_id != self.context["request"].user.organizacao_id or not recurso.ativo:
+            raise serializers.ValidationError("Recurso não encontrado.")
+        return recurso
 
     def validate_atendido(self, atendido):
         request = self.context["request"]
@@ -236,12 +229,12 @@ class AgendamentoSerializer(serializers.ModelSerializer):
 
     def validate(self, dados):
         servico = dados["servico"]
-        profissional = dados["profissional"]
+        recurso = dados["recurso"]
         inicio = dados["inicio"]
 
-        if not servico.profissionais.filter(id=profissional.id).exists():
+        if not servico.recursos.filter(id=recurso.id).exists():
             raise serializers.ValidationError(
-                {"profissional": "Este profissional não realiza este serviço."}
+                {"recurso": "Este recurso não realiza este serviço."}
             )
 
         dados["fim"] = inicio + timedelta(minutes=servico.duracao_min)
@@ -261,9 +254,9 @@ class AgendamentoSerializer(serializers.ModelSerializer):
             quem = atendido.nome if atendido else "Você"
             raise serializers.ValidationError({"inicio": f"{quem} já tem um agendamento neste horário."})
 
-        if profissional.tem_conflito(inicio, dados["fim"]):
+        if recurso.tem_conflito(inicio, dados["fim"]):
             raise serializers.ValidationError(
-                {"inicio": "O profissional não tem vaga neste horário."}
+                {"inicio": "O recurso não tem vaga neste horário."}
             )
         return dados
 
@@ -271,7 +264,7 @@ class AgendamentoSerializer(serializers.ModelSerializer):
 class AvaliacaoSerializer(serializers.ModelSerializer):
     cliente_nome = serializers.CharField(source="cliente.first_name", read_only=True)
     servico_nome = serializers.CharField(source="servico.nome", read_only=True)
-    profissional_nome = serializers.CharField(source="profissional.nome", read_only=True)
+    recurso_nome = serializers.CharField(source="recurso.nome", read_only=True)
 
     class Meta:
         model = Agendamento
@@ -282,11 +275,11 @@ class AvaliacaoSerializer(serializers.ModelSerializer):
             "cliente_nome",
             "servico",
             "servico_nome",
-            "profissional",
-            "profissional_nome",
+            "recurso",
+            "recurso_nome",
             "inicio",
         ]
-        read_only_fields = ["servico", "profissional", "inicio"]
+        read_only_fields = ["servico", "recurso", "inicio"]
         extra_kwargs = {
             "nota": {"required": True, "allow_null": False, "help_text": "De 1 a 5."},
         }
@@ -294,21 +287,21 @@ class AvaliacaoSerializer(serializers.ModelSerializer):
 
 class HorariosLivresParametrosSerializer(serializers.Serializer):
     servico = serializers.IntegerField(help_text="ID do serviço.")
-    profissional = serializers.IntegerField(
+    recurso = serializers.IntegerField(
         required=False,
-        help_text="ID do profissional. Se omitido, considera todos que realizam o serviço.",
+        help_text="ID do recurso. Se omitido, considera todos que realizam o serviço.",
     )
     data = serializers.DateField(help_text="Dia desejado, no formato AAAA-MM-DD.")
 
 
-class ProfissionalResumoSerializer(serializers.ModelSerializer):
+class RecursoResumoSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Profissional
+        model = Recurso
         fields = ["id", "nome", "foto"]
 
 
 class HorariosLivresSerializer(serializers.Serializer):
-    profissional = ProfissionalResumoSerializer()
+    recurso = RecursoResumoSerializer()
     horarios = serializers.ListField(
         child=serializers.DateTimeField(),
         help_text="Horários de início livres. Envie um deles como `inicio` ao criar o agendamento.",

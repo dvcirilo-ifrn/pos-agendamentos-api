@@ -4,7 +4,7 @@ from rest_framework.routers import DefaultRouter
 from . import views
 
 router = DefaultRouter()
-router.register("profissionais", views.ProfissionalViewSet)
+router.register("recursos", views.RecursoViewSet)
 router.register("servicos", views.ServicoViewSet)
 router.register("disponibilidades", views.DisponibilidadeViewSet)
 router.register("atendidos", views.AtendidoViewSet)

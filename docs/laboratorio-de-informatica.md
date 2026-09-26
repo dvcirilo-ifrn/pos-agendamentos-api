@@ -2,7 +2,7 @@
 
 App de exemplo para reservar lugares em um laboratório de informática, sem nenhuma alteração na API.
 
-Os alunos reservam horários para usar os computadores do laboratório. Cada horário tem um número limitado de lugares: a quantidade de computadores. O **coordenador** do laboratório (usuário do grupo `Dono`) gerencia os horários e as reservas.
+Os alunos reservam horários para usar os computadores do laboratório. Cada horário tem um número limitado de lugares: a quantidade de computadores. O **coordenador** do laboratório (usuário do grupo `Administrador`) gerencia os horários e as reservas.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -11,7 +11,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
 | Aluno | `Cliente` | reserva e cancela horários no laboratório |
-| Coordenador | `Dono` | gerencia o laboratório, os horários de funcionamento e as reservas |
+| Coordenador | `Administrador` | gerencia o laboratório, os horários de funcionamento e as reservas |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
@@ -19,24 +19,24 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 
 | No laboratório | Na API |
 |----------------|--------|
-| Laboratório | um **profissional** com `capacidade` igual ao número de computadores |
+| Laboratório | um **recurso** com `capacidade` igual ao número de computadores |
 | Tempo de uso (1 hora, 2 horas) | **serviços** |
 | Horário de funcionamento | **disponibilidades** do laboratório |
 | Reserva | **agendamento** |
 
-O app mostra "Laboratório" onde a API diz "profissional". Atendidos e avaliações não são usados.
+O app mostra "Laboratório" onde a API diz "recurso". Atendidos e avaliações não são usados.
 
 ## 3. Configuração inicial
 
 ### No admin (feita pelo professor da disciplina)
 
 1. Criar a organização `laboratorio-de-informatica`;
-2. Criar o usuário do coordenador no grupo `Dono` (*username* `laboratorio-de-informatica:email`).
+2. Criar o usuário do coordenador no grupo `Administrador` (*username* `laboratorio-de-informatica:email`).
 
 ### Pelo app, logado como coordenador
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
-2. Cadastrar o laboratório (`POST /profissionais/`), ex.: `{"nome": "Laboratório 1", "capacidade": 30, "bio": "30 computadores com Linux"}`, com foto;
+2. Cadastrar o laboratório (`POST /recursos/`), ex.: `{"nome": "Laboratório 1", "capacidade": 30, "bio": "30 computadores com Linux"}`, com foto;
 3. Cadastrar os serviços (`POST /servicos/`), com o laboratório em `profissionais`:
 
 | Serviço | Duração |
@@ -78,7 +78,7 @@ O app mostra "Laboratório" onde a API diz "profissional". Atendidos e avaliaç�
 | Reservas a confirmar | `GET /agendamentos/?status=solicitado` |
 | Ocupação do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`; o app agrupa por horário e mostra "ocupados / capacidade" |
 | Confirmar, concluir e cancelar reservas | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
-| Laboratório (nome, foto, capacidade, desativar) | `PATCH /profissionais/{id}/` |
+| Laboratório (nome, foto, capacidade, desativar) | `PATCH /recursos/{id}/` |
 | Serviços | `POST` e `PATCH /servicos/` |
 | Horário de funcionamento | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/` |
 
@@ -88,7 +88,7 @@ O app mostra "Laboratório" onde a API diz "profissional". Atendidos e avaliaç�
 
 1. **Quanto tempo?** Escolhe o serviço (`GET /servicos/`);
 2. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>`. O app mostra os horários de hora cheia que vieram na resposta: são os que ainda têm lugar;
-3. **Confirmação:** `POST /agendamentos/` com `servico`, `profissional` (o laboratório) e `inicio`;
+3. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso` (o laboratório) e `inicio`;
 4. A reserva aparece em "Minhas reservas" como **solicitada**.
 
 Se os lugares acabarem antes da confirmação, a API responde **400** em `inicio`. O app mostra a mensagem e volta ao passo 2.

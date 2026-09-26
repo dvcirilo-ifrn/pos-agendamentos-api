@@ -1,11 +1,11 @@
 meta {
-  name: Criar profissional (dono/equipe)
+  name: Criar recurso (administrador)
   type: http
   seq: 3
 }
 
 post {
-  url: {{baseUrl}}/api/profissionais/
+  url: {{baseUrl}}/api/recursos/
   body: json
   auth: inherit
 }
@@ -13,13 +13,13 @@ post {
 body:json {
   {
     "nome": "Daniel Rocha",
-    "bio": "Novo profissional da equipe.",
+    "bio": "Novo recurso.",
     "ativo": true
   }
 }
 
 script:post-response {
   if (res.status === 201) {
-    bru.setVar("profissional_id", res.body.id);
+    bru.setVar("recurso_id", res.body.id);
   }
 }

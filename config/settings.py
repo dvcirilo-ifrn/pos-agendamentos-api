@@ -202,8 +202,7 @@ está em um grupo:
 
 | Grupo | Pode |
 |-------|------|
-| `Dono` | tudo o que a Equipe pode, e também editar os dados da organização |
-| `Equipe` | gerenciar profissionais, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
+| `Administrador` | editar os dados da organização; gerenciar recursos, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
 | `Cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
 
 `GET /api/auth/eu/` retorna os `grupos` e as `permissoes` do usuário
@@ -211,7 +210,7 @@ está em um grupo:
 
 ## Imagens
 
-A organização (`logo`), os profissionais (`foto`), os serviços (`imagem`),
+A organização (`logo`), os recursos (`foto`), os serviços (`imagem`),
 os atendidos (`foto`) e o usuário logado (`foto`, em `/api/auth/eu/`) podem
 ter imagem. Para enviar, use `multipart/form-data` no `POST`/`PATCH` do
 próprio recurso. As respostas trazem a URL completa da imagem.

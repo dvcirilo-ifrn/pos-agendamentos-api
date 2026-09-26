@@ -16,7 +16,7 @@ from .models import (
     Atendido,
     Disponibilidade,
     Organizacao,
-    Profissional,
+    Recurso,
     Servico,
     User,
 )
@@ -49,12 +49,11 @@ class BaseTestCase(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.organizacao = Organizacao.objects.get(slug="exemplo")
-        cls.dono = User.objects.get(username="exemplo:dono@exemplo.com")
-        cls.equipe = User.objects.get(username="exemplo:equipe@exemplo.com")
+        cls.administrador = User.objects.get(username="exemplo:admin@exemplo.com")
         cls.cliente = User.objects.get(username="exemplo:cliente@exemplo.com")
-        cls.ana = Profissional.objects.get(nome="Ana Souza")
-        cls.bruno = Profissional.objects.get(nome="Bruno Lima")
-        cls.carla = Profissional.objects.get(nome="Carla Dias")
+        cls.ana = Recurso.objects.get(nome="Ana Souza")
+        cls.bruno = Recurso.objects.get(nome="Bruno Lima")
+        cls.carla = Recurso.objects.get(nome="Carla Dias")
         cls.rapido = Servico.objects.get(nome="Atendimento rápido")
         cls.retorno = Servico.objects.get(nome="Retorno")
         cls.segunda = proxima_segunda()
@@ -77,21 +76,21 @@ class BaseTestCase(APITestCase):
     def entrar(self, usuario):
         self.client.force_authenticate(user=usuario)
 
-    def agendar(self, inicio, servico=None, profissional=None, **extra):
+    def agendar(self, inicio, servico=None, recurso=None, **extra):
         dados = {
             "servico": (servico or self.rapido).id,
-            "profissional": (profissional or self.ana).id,
+            "recurso": (recurso or self.ana).id,
             "inicio": inicio.isoformat(),
             **extra,
         }
         return self.client.post("/api/agendamentos/", dados, format="json")
 
-    def criar_agendamento(self, inicio, cliente=None, profissional=None, status=Agendamento.SOLICITADO):
-        profissional = profissional or self.ana
+    def criar_agendamento(self, inicio, cliente=None, recurso=None, status=Agendamento.SOLICITADO):
+        recurso = recurso or self.ana
         return Agendamento.objects.create(
             organizacao=self.organizacao,
             servico=self.rapido,
-            profissional=profissional,
+            recurso=recurso,
             cliente=cliente or self.cliente,
             inicio=inicio,
             fim=inicio + timedelta(minutes=self.rapido.duracao_min),
@@ -104,12 +103,12 @@ class OutraOrganizacaoMixin:
     def setUpTestData(cls):
         super().setUpTestData()
         cls.outra = Organizacao.objects.create(nome="Outra", slug="outra")
-        cls.dono_outra = BaseTestCase.criar_usuario(cls.outra, "dono@outra.com", "Dono")
-        cls.profissional_outra = Profissional.objects.create(organizacao=cls.outra, nome="Prof Outra")
+        cls.administrador_outra = BaseTestCase.criar_usuario(cls.outra, "admin@outra.com", "Administrador")
+        cls.recurso_outra = Recurso.objects.create(organizacao=cls.outra, nome="Prof Outra")
         cls.servico_outra = Servico.objects.create(
             organizacao=cls.outra, nome="Serviço Outra", duracao_min=30, preco=10
         )
-        cls.servico_outra.profissionais.add(cls.profissional_outra)
+        cls.servico_outra.recursos.add(cls.recurso_outra)
 
 
 class AutenticacaoTests(BaseTestCase):
@@ -180,7 +179,7 @@ class AutenticacaoTests(BaseTestCase):
 
     def test_sem_token(self):
         self.assertEqual(self.client.get("/api/auth/eu/").status_code, 401)
-        self.assertEqual(self.client.get("/api/profissionais/").status_code, 401)
+        self.assertEqual(self.client.get("/api/recursos/").status_code, 401)
 
     def test_limite_de_tentativas_de_login(self):
         for _ in range(10):
@@ -216,8 +215,8 @@ class EuTests(BaseTestCase):
 
 class IsolamentoTests(OutraOrganizacaoMixin, BaseTestCase):
     def test_lista_apenas_da_propria_organizacao(self):
-        self.entrar(self.dono_outra)
-        self.assertEqual(ids(self.client.get("/api/profissionais/")), [self.profissional_outra.id])
+        self.entrar(self.administrador_outra)
+        self.assertEqual(ids(self.client.get("/api/recursos/")), [self.recurso_outra.id])
         self.assertEqual(ids(self.client.get("/api/servicos/")), [self.servico_outra.id])
         self.assertEqual(ids(self.client.get("/api/agendamentos/")), [])
 
@@ -226,50 +225,44 @@ class IsolamentoTests(OutraOrganizacaoMixin, BaseTestCase):
             organizacao=self.organizacao, dono=self.cliente, tipo="pet", nome="Rex"
         )
         agendamento = Agendamento.objects.first()
-        self.entrar(self.dono_outra)
-        self.assertEqual(self.client.get(f"/api/profissionais/{self.ana.id}/").status_code, 404)
+        self.entrar(self.administrador_outra)
+        self.assertEqual(self.client.get(f"/api/recursos/{self.ana.id}/").status_code, 404)
         self.assertEqual(self.client.get(f"/api/servicos/{self.rapido.id}/").status_code, 404)
         self.assertEqual(self.client.get(f"/api/atendidos/{atendido.id}/").status_code, 404)
         self.assertEqual(self.client.get(f"/api/agendamentos/{agendamento.id}/").status_code, 404)
         self.assertEqual(self.client.post(f"/api/agendamentos/{agendamento.id}/confirmar/").status_code, 404)
 
     def test_organizacao_e_a_do_usuario(self):
-        self.entrar(self.dono_outra)
+        self.entrar(self.administrador_outra)
         self.assertEqual(self.client.get("/api/organizacao/").data["slug"], "outra")
 
     def test_agendamento_nao_referencia_outra_organizacao(self):
         self.entrar(self.cliente)
         resposta = self.agendar(
-            horario(self.segunda, 9), servico=self.servico_outra, profissional=self.profissional_outra
+            horario(self.segunda, 9), servico=self.servico_outra, recurso=self.recurso_outra
         )
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("servico", resposta.data)
-        self.assertIn("profissional", resposta.data)
+        self.assertIn("recurso", resposta.data)
 
-    def test_servico_nao_referencia_profissional_de_outra_organizacao(self):
-        self.entrar(self.dono)
-        dados = {"nome": "X", "duracao_min": 30, "preco": "10.00", "profissionais": [self.profissional_outra.id]}
+    def test_servico_nao_referencia_recurso_de_outra_organizacao(self):
+        self.entrar(self.administrador)
+        dados = {"nome": "X", "duracao_min": 30, "preco": "10.00", "recursos": [self.recurso_outra.id]}
         resposta = self.client.post("/api/servicos/", dados, format="json")
         self.assertEqual(resposta.status_code, 400)
-        self.assertIn("profissionais", resposta.data)
+        self.assertIn("recursos", resposta.data)
 
-    def test_disponibilidade_nao_referencia_profissional_de_outra_organizacao(self):
-        self.entrar(self.dono)
-        dados = {"profissional": self.profissional_outra.id, "dia_semana": 0, "hora_inicio": "08:00", "hora_fim": "12:00"}
+    def test_disponibilidade_nao_referencia_recurso_de_outra_organizacao(self):
+        self.entrar(self.administrador)
+        dados = {"recurso": self.recurso_outra.id, "dia_semana": 0, "hora_inicio": "08:00", "hora_fim": "12:00"}
         resposta = self.client.post("/api/disponibilidades/", dados, format="json")
         self.assertEqual(resposta.status_code, 400)
-        self.assertIn("profissional", resposta.data)
-
-    def test_profissional_nao_referencia_usuario_de_outra_organizacao(self):
-        self.entrar(self.dono)
-        resposta = self.client.post("/api/profissionais/", {"nome": "X", "usuario": self.dono_outra.id}, format="json")
-        self.assertEqual(resposta.status_code, 400)
-        self.assertIn("usuario", resposta.data)
+        self.assertIn("recurso", resposta.data)
 
     def test_criacao_usa_organizacao_do_usuario(self):
-        self.entrar(self.dono_outra)
-        resposta = self.client.post("/api/profissionais/", {"nome": "Novo"}, format="json")
-        self.assertEqual(Profissional.objects.get(id=resposta.data["id"]).organizacao, self.outra)
+        self.entrar(self.administrador_outra)
+        resposta = self.client.post("/api/recursos/", {"nome": "Novo"}, format="json")
+        self.assertEqual(Recurso.objects.get(id=resposta.data["id"]).organizacao, self.outra)
 
     def test_horarios_livres_de_servico_de_outra_organizacao(self):
         self.entrar(self.cliente)
@@ -278,19 +271,18 @@ class IsolamentoTests(OutraOrganizacaoMixin, BaseTestCase):
 
 
 class PermissoesTests(BaseTestCase):
-    def test_catalogo_so_dono_e_equipe_alteram(self):
+    def test_catalogo_so_administrador_altera(self):
         self.entrar(self.cliente)
-        self.assertEqual(self.client.post("/api/profissionais/", {"nome": "X"}, format="json").status_code, 403)
+        self.assertEqual(self.client.post("/api/recursos/", {"nome": "X"}, format="json").status_code, 403)
         self.assertEqual(self.client.patch(f"/api/servicos/{self.rapido.id}/", {"preco": "1.00"}, format="json").status_code, 403)
-        self.entrar(self.equipe)
-        self.assertEqual(self.client.post("/api/profissionais/", {"nome": "X"}, format="json").status_code, 201)
+        self.entrar(self.administrador)
+        self.assertEqual(self.client.post("/api/recursos/", {"nome": "X"}, format="json").status_code, 201)
         self.assertEqual(self.client.patch(f"/api/servicos/{self.rapido.id}/", {"preco": "1.00"}, format="json").status_code, 200)
 
-    def test_so_dono_edita_organizacao(self):
-        for usuario in [self.cliente, self.equipe]:
-            self.entrar(usuario)
-            self.assertEqual(self.client.patch("/api/organizacao/", {"descricao": "x"}, format="json").status_code, 403)
-        self.entrar(self.dono)
+    def test_so_administrador_edita_organizacao(self):
+        self.entrar(self.cliente)
+        self.assertEqual(self.client.patch("/api/organizacao/", {"descricao": "x"}, format="json").status_code, 403)
+        self.entrar(self.administrador)
         self.assertEqual(self.client.patch("/api/organizacao/", {"descricao": "x"}, format="json").status_code, 200)
 
     def test_todos_os_membros_leem_a_organizacao(self):
@@ -298,21 +290,21 @@ class PermissoesTests(BaseTestCase):
         self.assertEqual(self.client.get("/api/organizacao/").status_code, 200)
 
     def test_so_clientes_criam_agendamentos(self):
-        self.entrar(self.equipe)
+        self.entrar(self.administrador)
         self.assertEqual(self.agendar(horario(self.segunda, 9)).status_code, 403)
 
     def test_so_clientes_criam_atendidos(self):
-        self.entrar(self.equipe)
+        self.entrar(self.administrador)
         self.assertEqual(self.client.post("/api/atendidos/", {"tipo": "pet", "nome": "Rex"}, format="json").status_code, 403)
 
     def test_cliente_ve_apenas_ativos(self):
         self.carla.ativo = False
         self.carla.save()
         self.entrar(self.cliente)
-        self.assertNotIn(self.carla.id, ids(self.client.get("/api/profissionais/")))
-        self.assertEqual(self.client.get(f"/api/profissionais/{self.carla.id}/").status_code, 404)
-        self.entrar(self.equipe)
-        self.assertIn(self.carla.id, ids(self.client.get("/api/profissionais/")))
+        self.assertNotIn(self.carla.id, ids(self.client.get("/api/recursos/")))
+        self.assertEqual(self.client.get(f"/api/recursos/{self.carla.id}/").status_code, 404)
+        self.entrar(self.administrador)
+        self.assertIn(self.carla.id, ids(self.client.get("/api/recursos/")))
 
     def test_cliente_ve_apenas_os_seus(self):
         outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
@@ -323,7 +315,7 @@ class PermissoesTests(BaseTestCase):
         self.assertEqual(self.client.get(f"/api/atendidos/{atendido.id}/").status_code, 404)
         self.assertEqual(self.client.patch(f"/api/atendidos/{atendido.id}/", {"nome": "x"}, format="json").status_code, 404)
         self.assertEqual(self.client.post(f"/api/agendamentos/{agendamento.id}/cancelar/").status_code, 404)
-        self.entrar(self.equipe)
+        self.entrar(self.administrador)
         self.assertIn(agendamento.id, ids(self.client.get("/api/agendamentos/")))
         self.assertIn(atendido.id, ids(self.client.get("/api/atendidos/")))
 
@@ -338,13 +330,13 @@ class PermissoesTests(BaseTestCase):
         self.entrar(recepcionista)
         self.assertEqual(self.client.post(f"/api/agendamentos/{agendamento.id}/confirmar/").status_code, 200)
         self.assertEqual(self.client.post(f"/api/agendamentos/{agendamento.id}/concluir/").status_code, 403)
-        self.assertEqual(self.client.post("/api/profissionais/", {"nome": "X"}, format="json").status_code, 403)
+        self.assertEqual(self.client.post("/api/recursos/", {"nome": "X"}, format="json").status_code, 403)
 
-    def test_profissionais_e_servicos_nao_sao_excluidos(self):
-        self.entrar(self.dono)
-        self.assertIn(self.client.delete(f"/api/profissionais/{self.carla.id}/").status_code, [403, 405])
+    def test_recursos_e_servicos_nao_sao_excluidos(self):
+        self.entrar(self.administrador)
+        self.assertIn(self.client.delete(f"/api/recursos/{self.carla.id}/").status_code, [403, 405])
         self.assertIn(self.client.delete(f"/api/servicos/{self.retorno.id}/").status_code, [403, 405])
-        self.assertTrue(Profissional.objects.filter(id=self.carla.id).exists())
+        self.assertTrue(Recurso.objects.filter(id=self.carla.id).exists())
         self.assertTrue(Servico.objects.filter(id=self.retorno.id).exists())
 
 
@@ -385,14 +377,14 @@ class AgendamentoTests(BaseTestCase):
         self.assertEqual(self.agendar(horario(self.segunda, 9, 30)).status_code, 201)
         self.assertEqual(self.agendar(horario(self.segunda, 8, 30)).status_code, 201)
 
-    def test_outro_cliente_com_outro_profissional_no_mesmo_horario(self):
+    def test_outro_cliente_com_outro_recurso_no_mesmo_horario(self):
         outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
         self.criar_agendamento(horario(self.segunda, 9), cliente=outro)
-        self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.bruno).status_code, 201)
+        self.assertEqual(self.agendar(horario(self.segunda, 9), recurso=self.bruno).status_code, 201)
 
     def test_cliente_nao_tem_dois_agendamentos_ao_mesmo_tempo(self):
         self.criar_agendamento(horario(self.segunda, 9))
-        resposta = self.agendar(horario(self.segunda, 9, 15), profissional=self.bruno)
+        resposta = self.agendar(horario(self.segunda, 9, 15), recurso=self.bruno)
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("inicio", resposta.data)
 
@@ -400,24 +392,24 @@ class AgendamentoTests(BaseTestCase):
         filho = Atendido.objects.create(organizacao=self.organizacao, dono=self.cliente, tipo="filho", nome="João")
         filha = Atendido.objects.create(organizacao=self.organizacao, dono=self.cliente, tipo="filho", nome="Maria")
         self.assertEqual(self.agendar(horario(self.segunda, 9), atendido=filho.id).status_code, 201)
-        self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.bruno, atendido=filha.id).status_code, 201)
-        self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.carla).status_code, 201)
-        resposta = self.agendar(horario(self.segunda, 9), profissional=self.carla, atendido=filho.id)
+        self.assertEqual(self.agendar(horario(self.segunda, 9), recurso=self.bruno, atendido=filha.id).status_code, 201)
+        self.assertEqual(self.agendar(horario(self.segunda, 9), recurso=self.carla).status_code, 201)
+        resposta = self.agendar(horario(self.segunda, 9), recurso=self.carla, atendido=filho.id)
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("João", resposta.data["inicio"][0])
 
     def test_agendamento_cancelado_do_cliente_nao_bloqueia(self):
         self.criar_agendamento(horario(self.segunda, 9), status=Agendamento.CANCELADO)
-        self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.bruno).status_code, 201)
+        self.assertEqual(self.agendar(horario(self.segunda, 9), recurso=self.bruno).status_code, 201)
 
     def test_agendamento_cancelado_nao_bloqueia(self):
         self.criar_agendamento(horario(self.segunda, 9), status=Agendamento.CANCELADO)
         self.assertEqual(self.agendar(horario(self.segunda, 9)).status_code, 201)
 
-    def test_profissional_precisa_realizar_o_servico(self):
-        resposta = self.agendar(horario(self.segunda, 9), servico=self.retorno, profissional=self.ana)
+    def test_recurso_precisa_realizar_o_servico(self):
+        resposta = self.agendar(horario(self.segunda, 9), servico=self.retorno, recurso=self.ana)
         self.assertEqual(resposta.status_code, 400)
-        self.assertIn("profissional", resposta.data)
+        self.assertIn("recurso", resposta.data)
 
     def test_nao_agenda_no_passado(self):
         resposta = self.agendar(timezone.now() - timedelta(days=1))
@@ -439,7 +431,7 @@ class AgendamentoTests(BaseTestCase):
 
     def test_status_nao_muda_por_patch(self):
         agendamento = self.criar_agendamento(horario(self.segunda, 9))
-        for usuario in [self.cliente, self.dono]:
+        for usuario in [self.cliente, self.administrador]:
             self.entrar(usuario)
             resposta = self.client.patch(f"/api/agendamentos/{agendamento.id}/", {"status": "concluido"}, format="json")
             self.assertIn(resposta.status_code, [403, 405])
@@ -452,7 +444,7 @@ class AgendamentoTests(BaseTestCase):
         self.assertEqual(ids(resposta), [agendamento.id])
         resposta = self.client.get("/api/agendamentos/", {"status": "cancelado"})
         self.assertTrue(all(item["status"] == "cancelado" for item in resposta.data["results"]))
-        resposta = self.client.get("/api/agendamentos/", {"profissional": self.bruno.id, "data_inicio": self.segunda})
+        resposta = self.client.get("/api/agendamentos/", {"recurso": self.bruno.id, "data_inicio": self.segunda})
         self.assertEqual(ids(resposta), [])
 
 
@@ -467,7 +459,7 @@ class CapacidadeTests(BaseTestCase):
     def horarios_da_ana(self):
         self.entrar(self.cliente)
         resposta = self.client.get(
-            "/api/horarios-livres/", {"servico": self.rapido.id, "data": self.segunda, "profissional": self.ana.id}
+            "/api/horarios-livres/", {"servico": self.rapido.id, "data": self.segunda, "recurso": self.ana.id}
         )
         return [timezone.localtime(datetime.fromisoformat(h)).strftime("%H:%M") for h in resposta.data[0]["horarios"]]
 
@@ -496,10 +488,10 @@ class CapacidadeTests(BaseTestCase):
         self.assertNotIn("09:15", self.horarios_da_ana())
 
     def test_capacidade_editavel_pelo_dono(self):
-        self.entrar(self.dono)
-        resposta = self.client.patch(f"/api/profissionais/{self.bruno.id}/", {"capacidade": 30}, format="json")
+        self.entrar(self.administrador)
+        resposta = self.client.patch(f"/api/recursos/{self.bruno.id}/", {"capacidade": 30}, format="json")
         self.assertEqual(resposta.data["capacidade"], 30)
-        resposta = self.client.patch(f"/api/profissionais/{self.bruno.id}/", {"capacidade": 0}, format="json")
+        resposta = self.client.patch(f"/api/recursos/{self.bruno.id}/", {"capacidade": 0}, format="json")
         self.assertEqual(resposta.status_code, 400)
 
 
@@ -513,27 +505,27 @@ class StatusTests(BaseTestCase):
         return self.client.post(f"/api/agendamentos/{self.agendamento.id}/{nome}/")
 
     def test_fluxo_completo(self):
-        self.assertEqual(self.acao(self.equipe, "confirmar").data["status"], "confirmado")
-        self.assertEqual(self.acao(self.equipe, "concluir").data["status"], "concluido")
+        self.assertEqual(self.acao(self.administrador, "confirmar").data["status"], "confirmado")
+        self.assertEqual(self.acao(self.administrador, "concluir").data["status"], "concluido")
 
     def test_nao_conclui_sem_confirmar(self):
-        self.assertEqual(self.acao(self.equipe, "concluir").status_code, 400)
+        self.assertEqual(self.acao(self.administrador, "concluir").status_code, 400)
 
     def test_nao_cancela_concluido(self):
-        self.acao(self.equipe, "confirmar")
-        self.acao(self.equipe, "concluir")
-        self.assertEqual(self.acao(self.equipe, "cancelar").status_code, 400)
+        self.acao(self.administrador, "confirmar")
+        self.acao(self.administrador, "concluir")
+        self.assertEqual(self.acao(self.administrador, "cancelar").status_code, 400)
 
     def test_nao_confirma_cancelado(self):
         self.acao(self.cliente, "cancelar")
-        self.assertEqual(self.acao(self.equipe, "confirmar").status_code, 400)
+        self.assertEqual(self.acao(self.administrador, "confirmar").status_code, 400)
 
     def test_cliente_cancela_o_proprio(self):
         self.assertEqual(self.acao(self.cliente, "cancelar").data["status"], "cancelado")
 
-    def test_equipe_cancela_confirmado(self):
-        self.acao(self.equipe, "confirmar")
-        self.assertEqual(self.acao(self.equipe, "cancelar").data["status"], "cancelado")
+    def test_administrador_cancela_confirmado(self):
+        self.acao(self.administrador, "confirmar")
+        self.assertEqual(self.acao(self.administrador, "cancelar").data["status"], "cancelado")
 
     def test_cliente_nao_confirma_nem_conclui(self):
         self.assertEqual(self.acao(self.cliente, "confirmar").status_code, 403)
@@ -585,8 +577,8 @@ class AvaliacaoTests(BaseTestCase):
         self.entrar(outro)
         self.assertEqual(self.avaliar(self.agendamento).status_code, 404)
 
-    def test_equipe_nao_avalia(self):
-        self.entrar(self.equipe)
+    def test_administrador_nao_avalia(self):
+        self.entrar(self.administrador)
         self.assertEqual(self.avaliar(self.agendamento).status_code, 403)
 
     def test_nota_nao_muda_por_criacao(self):
@@ -594,16 +586,16 @@ class AvaliacaoTests(BaseTestCase):
         resposta = self.agendar(horario(self.segunda, 11), nota=5)
         self.assertIsNone(Agendamento.objects.get(id=resposta.data["id"]).nota)
 
-    def test_lista_avaliacoes_por_profissional(self):
+    def test_lista_avaliacoes_por_recurso(self):
         self.agendamento.nota = 4
         self.agendamento.save()
         outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
         self.entrar(outro)
-        resposta = self.client.get("/api/avaliacoes/", {"profissional": self.ana.id})
+        resposta = self.client.get("/api/avaliacoes/", {"recurso": self.ana.id})
         self.assertEqual(resposta.status_code, 200)
         self.assertIn(self.agendamento.id, ids(resposta))
-        self.assertEqual(resposta.data["results"][0]["profissional_nome"], "Ana Souza")
-        self.assertNotIn(self.agendamento.id, ids(self.client.get("/api/avaliacoes/", {"profissional": self.bruno.id})))
+        self.assertEqual(resposta.data["results"][0]["recurso_nome"], "Ana Souza")
+        self.assertNotIn(self.agendamento.id, ids(self.client.get("/api/avaliacoes/", {"recurso": self.bruno.id})))
 
     def test_lista_apenas_agendamentos_avaliados(self):
         self.entrar(self.cliente)
@@ -617,7 +609,7 @@ class AvaliacaoTests(BaseTestCase):
         self.agendamento.nota = 4
         self.agendamento.save()
         outra = Organizacao.objects.create(nome="Outra", slug="outra")
-        self.entrar(self.criar_usuario(outra, "dono@outra.com", "Dono"))
+        self.entrar(self.criar_usuario(outra, "admin@outra.com", "Administrador"))
         self.assertEqual(ids(self.client.get("/api/avaliacoes/")), [])
 
 
@@ -626,20 +618,20 @@ class HorariosLivresTests(BaseTestCase):
         super().setUp()
         self.entrar(self.cliente)
 
-    def consultar(self, data, servico=None, profissional=None):
+    def consultar(self, data, servico=None, recurso=None):
         parametros = {"servico": (servico or self.rapido).id, "data": data}
-        if profissional:
-            parametros["profissional"] = profissional.id
+        if recurso:
+            parametros["recurso"] = recurso.id
         return self.client.get("/api/horarios-livres/", parametros)
 
-    def horarios_da(self, resposta, profissional):
+    def horarios_da(self, resposta, recurso):
         for item in resposta.data:
-            if item["profissional"]["id"] == profissional.id:
+            if item["recurso"]["id"] == recurso.id:
                 return [timezone.localtime(datetime.fromisoformat(h)).strftime("%H:%M") for h in item["horarios"]]
         return None
 
     def test_calcula_pela_disponibilidade_e_duracao(self):
-        horarios = self.horarios_da(self.consultar(self.segunda, profissional=self.ana), self.ana)
+        horarios = self.horarios_da(self.consultar(self.segunda, recurso=self.ana), self.ana)
         self.assertEqual(len(horarios), 34)
         self.assertEqual(horarios[0], "08:00")
         self.assertIn("11:30", horarios)
@@ -651,7 +643,7 @@ class HorariosLivresTests(BaseTestCase):
     def test_desconta_agendamentos_ativos(self):
         self.criar_agendamento(horario(self.segunda, 9))
         self.criar_agendamento(horario(self.segunda, 14), status=Agendamento.CANCELADO)
-        horarios = self.horarios_da(self.consultar(self.segunda, profissional=self.ana), self.ana)
+        horarios = self.horarios_da(self.consultar(self.segunda, recurso=self.ana), self.ana)
         self.assertEqual(len(horarios), 31)
         for ocupado in ["08:45", "09:00", "09:15"]:
             self.assertNotIn(ocupado, horarios)
@@ -659,29 +651,29 @@ class HorariosLivresTests(BaseTestCase):
         self.assertIn("09:30", horarios)
         self.assertIn("14:00", horarios)
 
-    def test_sem_profissional_retorna_todos_que_realizam_o_servico(self):
+    def test_sem_recurso_retorna_todos_que_realizam_o_servico(self):
         resposta = self.consultar(self.segunda, servico=self.retorno)
-        nomes = sorted(item["profissional"]["nome"] for item in resposta.data)
+        nomes = sorted(item["recurso"]["nome"] for item in resposta.data)
         self.assertEqual(nomes, ["Bruno Lima", "Carla Dias"])
 
-    def test_ignora_profissional_inativo(self):
+    def test_ignora_recurso_inativo(self):
         self.carla.ativo = False
         self.carla.save()
         resposta = self.consultar(self.segunda, servico=self.retorno)
-        self.assertEqual([item["profissional"]["nome"] for item in resposta.data], ["Bruno Lima"])
+        self.assertEqual([item["recurso"]["nome"] for item in resposta.data], ["Bruno Lima"])
 
     def test_fim_de_semana_sem_disponibilidade(self):
         domingo = self.segunda - timedelta(days=1)
-        self.assertEqual(self.horarios_da(self.consultar(domingo, profissional=self.ana), self.ana), [])
+        self.assertEqual(self.horarios_da(self.consultar(domingo, recurso=self.ana), self.ana), [])
 
     def test_dia_no_passado_sem_horarios(self):
         passado = self.segunda - timedelta(weeks=52 * 3)
-        self.assertEqual(self.horarios_da(self.consultar(passado, profissional=self.ana), self.ana), [])
+        self.assertEqual(self.horarios_da(self.consultar(passado, recurso=self.ana), self.ana), [])
 
     def test_disponibilidade_extra_no_sabado(self):
         sabado = self.segunda + timedelta(days=5)
-        Disponibilidade.objects.create(profissional=self.ana, dia_semana=5, hora_inicio=time(8), hora_fim=time(9))
-        horarios = self.horarios_da(self.consultar(sabado, profissional=self.ana), self.ana)
+        Disponibilidade.objects.create(recurso=self.ana, dia_semana=5, hora_inicio=time(8), hora_fim=time(9))
+        horarios = self.horarios_da(self.consultar(sabado, recurso=self.ana), self.ana)
         self.assertEqual(horarios, ["08:00", "08:15", "08:30"])
 
     def test_parametros_obrigatorios(self):
@@ -698,41 +690,41 @@ class ImagensTests(BaseTestCase):
         shutil.rmtree(MEDIA_TESTE, ignore_errors=True)
         super().tearDownClass()
 
-    def test_envia_foto_do_profissional(self):
-        self.entrar(self.dono)
-        resposta = self.client.patch(f"/api/profissionais/{self.ana.id}/", {"foto": imagem_png()}, format="multipart")
+    def test_envia_foto_do_recurso(self):
+        self.entrar(self.administrador)
+        resposta = self.client.patch(f"/api/recursos/{self.ana.id}/", {"foto": imagem_png()}, format="multipart")
         self.assertEqual(resposta.status_code, 200)
-        self.assertTrue(resposta.data["foto"].startswith("http://testserver/media/profissionais/"))
+        self.assertTrue(resposta.data["foto"].startswith("http://testserver/media/recursos/"))
         self.ana.refresh_from_db()
         self.assertTrue(self.ana.foto.storage.exists(self.ana.foto.name))
 
     def test_remove_imagem_com_null_ou_vazio(self):
-        self.entrar(self.dono)
-        url = f"/api/profissionais/{self.ana.id}/"
+        self.entrar(self.administrador)
+        url = f"/api/recursos/{self.ana.id}/"
         self.client.patch(url, {"foto": imagem_png()}, format="multipart")
         self.assertIsNone(self.client.patch(url, {"foto": None}, format="json").data["foto"])
         self.client.patch(url, {"foto": imagem_png()}, format="multipart")
         self.assertIsNone(self.client.patch(url, {"foto": ""}, format="multipart").data["foto"])
 
     def test_rejeita_arquivo_que_nao_e_imagem(self):
-        self.entrar(self.dono)
+        self.entrar(self.administrador)
         arquivo = SimpleUploadedFile("falso.png", b"nao sou uma imagem", content_type="image/png")
-        resposta = self.client.patch(f"/api/profissionais/{self.ana.id}/", {"foto": arquivo}, format="multipart")
+        resposta = self.client.patch(f"/api/recursos/{self.ana.id}/", {"foto": arquivo}, format="multipart")
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("foto", resposta.data)
 
     def test_cria_servico_com_imagem(self):
-        self.entrar(self.dono)
-        dados = {"nome": "Com imagem", "duracao_min": 30, "preco": "10.00", "imagem": imagem_png(), "profissionais": [self.ana.id]}
+        self.entrar(self.administrador)
+        dados = {"nome": "Com imagem", "duracao_min": 30, "preco": "10.00", "imagem": imagem_png(), "recursos": [self.ana.id]}
         resposta = self.client.post("/api/servicos/", dados, format="multipart")
         self.assertEqual(resposta.status_code, 201)
         self.assertIn("/media/servicos/", resposta.data["imagem"])
-        self.assertEqual(resposta.data["profissionais"], [self.ana.id])
+        self.assertEqual(resposta.data["recursos"], [self.ana.id])
 
     def test_logo_so_pelo_dono(self):
         self.entrar(self.cliente)
         self.assertEqual(self.client.patch("/api/organizacao/", {"logo": imagem_png()}, format="multipart").status_code, 403)
-        self.entrar(self.dono)
+        self.entrar(self.administrador)
         resposta = self.client.patch("/api/organizacao/", {"logo": imagem_png()}, format="multipart")
         self.assertIn("/media/organizacoes/", resposta.data["logo"])
 
@@ -747,12 +739,12 @@ class ImagensTests(BaseTestCase):
         self.assertEqual(resposta.status_code, 201)
         self.assertIn("/media/atendidos/", resposta.data["foto"])
 
-    def test_horarios_livres_traz_foto_do_profissional(self):
+    def test_horarios_livres_traz_foto_do_recurso(self):
         self.ana.foto = imagem_png()
         self.ana.save()
         self.entrar(self.cliente)
-        resposta = self.client.get("/api/horarios-livres/", {"servico": self.rapido.id, "data": self.segunda, "profissional": self.ana.id})
-        self.assertTrue(resposta.data[0]["profissional"]["foto"].startswith("http://testserver/media/"))
+        resposta = self.client.get("/api/horarios-livres/", {"servico": self.rapido.id, "data": self.segunda, "recurso": self.ana.id})
+        self.assertTrue(resposta.data[0]["recurso"]["foto"].startswith("http://testserver/media/"))
 
 
 class DocumentacaoTests(APITestCase):

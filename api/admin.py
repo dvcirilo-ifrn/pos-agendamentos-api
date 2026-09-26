@@ -6,7 +6,7 @@ from .models import (
     Atendido,
     Disponibilidade,
     Organizacao,
-    Profissional,
+    Recurso,
     Servico,
     User,
 )
@@ -31,8 +31,8 @@ class OrganizacaoAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ["nome"]}
 
 
-@admin.register(Profissional)
-class ProfissionalAdmin(admin.ModelAdmin):
+@admin.register(Recurso)
+class RecursoAdmin(admin.ModelAdmin):
     list_display = ["nome", "organizacao", "capacidade", "ativo"]
     list_filter = ["organizacao", "ativo"]
     search_fields = ["nome"]
@@ -43,7 +43,7 @@ class ServicoAdmin(admin.ModelAdmin):
     list_display = ["nome", "organizacao", "duracao_min", "preco", "ativo"]
     list_filter = ["organizacao", "ativo"]
     search_fields = ["nome"]
-    filter_horizontal = ["profissionais"]
+    filter_horizontal = ["recursos"]
 
 
 @admin.register(Atendido)
@@ -55,13 +55,13 @@ class AtendidoAdmin(admin.ModelAdmin):
 
 @admin.register(Disponibilidade)
 class DisponibilidadeAdmin(admin.ModelAdmin):
-    list_display = ["profissional", "dia_semana", "hora_inicio", "hora_fim"]
-    list_filter = ["profissional__organizacao", "dia_semana"]
+    list_display = ["recurso", "dia_semana", "hora_inicio", "hora_fim"]
+    list_filter = ["recurso__organizacao", "dia_semana"]
 
 
 @admin.register(Agendamento)
 class AgendamentoAdmin(admin.ModelAdmin):
-    list_display = ["inicio", "servico", "profissional", "cliente", "status", "nota"]
-    list_filter = ["organizacao", "status", "profissional"]
-    search_fields = ["cliente__email", "servico__nome", "profissional__nome"]
+    list_display = ["inicio", "servico", "recurso", "cliente", "status", "nota"]
+    list_filter = ["organizacao", "status", "recurso"]
+    search_fields = ["cliente__email", "servico__nome", "recurso__nome"]
     date_hierarchy = "inicio"

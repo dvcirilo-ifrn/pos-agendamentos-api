@@ -2,7 +2,7 @@
 
 App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-Os clientes agendam orçamentos e sessões com o tatuador escolhido. O **dono** do estúdio gerencia os tatuadores, os serviços, os horários e a agenda.
+Os clientes agendam orçamentos e sessões com o tatuador escolhido. O **administrador** do estúdio gerencia os tatuadores, os serviços, os horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -11,7 +11,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
 | Cliente | `Cliente` | agenda, cancela e avalia |
-| Dono do estúdio | `Dono` | gerencia o negócio, os tatuadores, os serviços e os horários; confirma, conclui e cancela |
+| Administrador | `Administrador` | gerencia o negócio, os tatuadores, os serviços e os horários; confirma, conclui e cancela |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
@@ -20,13 +20,13 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | No app | Na API |
 |--------|--------|
 | Estúdio | **organização** |
-| Tatuador | **profissional** |
+| Tatuador | **recurso** |
 | Serviços oferecidos | **serviços** |
 | Horários de atendimento de cada tatuador | **disponibilidades** |
 | Sessão | **agendamento** |
 | Avaliação da sessão | **nota** e **comentário** do agendamento |
 
-O app mostra "Tatuador" onde a API diz "profissional".
+O app mostra "Tatuador" onde a API diz "recurso".
 
 Não são usados: atendidos (o cliente agenda sempre para si).
 
@@ -35,12 +35,12 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 ### No admin (feita pelo professor da disciplina)
 
 1. Criar a organização `estudio-de-tatuagem`;
-2. Criar o usuário do dono no grupo `Dono` (*username* `estudio-de-tatuagem:email`).
+2. Criar o usuário do administrador no grupo `Administrador` (*username* `estudio-de-tatuagem:email`).
 
-### Pelo app, logado como dono
+### Pelo app, logado como administrador
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
-2. Cadastrar os tatuadores (`POST /profissionais/`) com foto, ex.: `{"nome": "Léo", "bio": "Fineline e blackwork"}`;
+2. Cadastrar os tatuadores (`POST /recursos/`) com foto, ex.: `{"nome": "Léo", "bio": "Fineline e blackwork"}`;
 3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os tatuadores que o realizam:
 
 | Serviço | Duração | Preço |
@@ -66,8 +66,8 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "estudio-de-tatuagem"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
-| Tatuadores | `GET /profissionais/` (foto, bio, serviços) |
-| Avaliações de um tatuador | `GET /avaliacoes/?profissional=<id>` (paginado) |
+| Tatuadores | `GET /recursos/` (foto, bio, serviços) |
+| Avaliações de um tatuador | `GET /avaliacoes/?recurso=<id>` (paginado) |
 
 ### Cliente
 
@@ -78,17 +78,17 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
 | Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
 
-### Dono
+### Administrador
 
 | Tela | Endpoints |
 |------|-----------|
 | A confirmar | `GET /agendamentos/?status=solicitado` |
-| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por tatuador (`profissional`) |
+| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por tatuador (`recurso`) |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Tatuadores (criar, editar, desativar) | `POST` e `PATCH /profissionais/`; "desativar" é `ativo: false` |
+| Tatuadores (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?profissional=<id>` |
+| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
 ## 6. Fluxos
 
@@ -96,8 +96,8 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 
 1. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
 2. **Com quem?** Um tatuador específico ou "qualquer um";
-3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&profissional=<id>` se escolheu alguém). Mostra os horários agrupados por tatuador;
-4. **Confirmação:** `POST /agendamentos/` com `servico`, `profissional`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "rosa fineline no antebraço, 10 cm");
+3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por tatuador;
+4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "rosa fineline no antebraço, 10 cm");
 5. Aparece em "Próximos" como **solicitado**.
 
 Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
@@ -105,9 +105,9 @@ Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostr
 ### Ciclo de vida
 
 ```
-solicitado ──(dono confirma)──> confirmado ──(dono conclui)──> concluido ──(cliente avalia)
-     │                              │
-     └──(cliente ou dono cancela)───┴──> cancelado
+solicitado ──(administrador confirma)──> confirmado ──(administrador conclui)──> concluido ──(cliente avalia)
+     │                                   │
+     └───────────────────────────────────┴──> cancelado (cliente ou administrador cancela)
 ```
 
 ### Avaliar
@@ -143,8 +143,8 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Logo do negócio e foto do usuário;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem tatuador escolhido;
 - [ ] Próximos e histórico, com paginação;
-- [ ] Dono: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Dono: dados do negócio, tatuadores, serviços e horários, com envio de imagens;
+- [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
+- [ ] Administrador: dados do negócio, tatuadores, serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil do tatuador;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

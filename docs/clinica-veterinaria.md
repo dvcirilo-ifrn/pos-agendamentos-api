@@ -2,7 +2,7 @@
 
 App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-Os tutores cadastram seus pets e agendam consultas e vacinas. O **dono** da clínica gerencia os veterinários, os serviços, os horários e a agenda.
+Os tutores cadastram seus pets e agendam consultas e vacinas. O **administrador** da clínica gerencia os veterinários, os serviços, os horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -11,7 +11,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
 | Tutor | `Cliente` | cadastra seus pets; agenda, cancela e avalia |
-| Dono da clínica | `Dono` | gerencia o negócio, os veterinários, os serviços e os horários; confirma, conclui e cancela |
+| Administrador | `Administrador` | gerencia o negócio, os veterinários, os serviços e os horários; confirma, conclui e cancela |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
@@ -20,26 +20,26 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | No app | Na API |
 |--------|--------|
 | Clínica veterinária | **organização** |
-| Veterinário | **profissional** |
+| Veterinário | **recurso** |
 | Serviços oferecidos | **serviços** |
 | Horários de atendimento de cada veterinário | **disponibilidades** |
 | Pet | **atendido** |
 | Consulta | **agendamento** |
 | Avaliação da consulta | **nota** e **comentário** do agendamento |
 
-O app mostra "Veterinário" onde a API diz "profissional".
+O app mostra "Veterinário" onde a API diz "recurso".
 
 ## 3. Configuração inicial
 
 ### No admin (feita pelo professor da disciplina)
 
 1. Criar a organização `clinica-veterinaria`;
-2. Criar o usuário do dono no grupo `Dono` (*username* `clinica-veterinaria:email`).
+2. Criar o usuário do administrador no grupo `Administrador` (*username* `clinica-veterinaria:email`).
 
-### Pelo app, logado como dono
+### Pelo app, logado como administrador
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
-2. Cadastrar os veterinários (`POST /profissionais/`) com foto, ex.: `{"nome": "Dra. Ana", "bio": "Clínica geral de cães e gatos"}`;
+2. Cadastrar os veterinários (`POST /recursos/`) com foto, ex.: `{"nome": "Dra. Ana", "bio": "Clínica geral de cães e gatos"}`;
 3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os veterinários que o realizam:
 
 | Serviço | Duração | Preço |
@@ -77,8 +77,8 @@ Toda consulta é para um pet: o app exige o campo `atendido` ao agendar.
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "clinica-veterinaria"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
-| Veterinários | `GET /profissionais/` (foto, bio, serviços) |
-| Avaliações de um veterinário | `GET /avaliacoes/?profissional=<id>` (paginado) |
+| Veterinários | `GET /recursos/` (foto, bio, serviços) |
+| Avaliações de um veterinário | `GET /avaliacoes/?recurso=<id>` (paginado) |
 
 ### Tutor
 
@@ -92,18 +92,18 @@ Toda consulta é para um pet: o app exige o campo `atendido` ao agendar.
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
 | Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
 
-### Dono
+### Administrador
 
 | Tela | Endpoints |
 |------|-----------|
 | A confirmar | `GET /agendamentos/?status=solicitado` |
-| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por veterinário (`profissional`) |
+| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por veterinário (`recurso`) |
 | Ficha do pet | `GET /atendidos/{id}/` |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Veterinários (criar, editar, desativar) | `POST` e `PATCH /profissionais/`; "desativar" é `ativo: false` |
+| Veterinários (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?profissional=<id>` |
+| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
 ## 6. Fluxos
 
@@ -112,8 +112,8 @@ Toda consulta é para um pet: o app exige o campo `atendido` ao agendar.
 1. **Para qual pet?** Escolhe da lista, ou cadastra um novo;
 2. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
 3. **Com quem?** Um veterinário específico ou "qualquer um";
-4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&profissional=<id>` se escolheu alguém). Mostra os horários agrupados por veterinário;
-5. **Confirmação:** `POST /agendamentos/` com `servico`, `profissional`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "está sem comer há dois dias");
+4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por veterinário;
+5. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "está sem comer há dois dias");
 6. Aparece em "Próximos" como **solicitado**.
 
 Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
@@ -121,9 +121,9 @@ Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostr
 ### Ciclo de vida
 
 ```
-solicitado ──(dono confirma)──> confirmado ──(dono conclui)──> concluido ──(cliente avalia)
-     │                              │
-     └──(cliente ou dono cancela)───┴──> cancelado
+solicitado ──(administrador confirma)──> confirmado ──(administrador conclui)──> concluido ──(cliente avalia)
+     │                                   │
+     └───────────────────────────────────┴──> cancelado (cliente ou administrador cancela)
 ```
 
 ### Avaliar
@@ -161,8 +161,8 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Meus pets: cadastro com foto e atributos;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem veterinário escolhido;
 - [ ] Próximos e histórico, com paginação;
-- [ ] Dono: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Dono: dados do negócio, veterinários, serviços e horários, com envio de imagens;
+- [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
+- [ ] Administrador: dados do negócio, veterinários, serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil do veterinário;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

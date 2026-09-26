@@ -43,29 +43,21 @@ class User(AbstractUser):
         ]
 
 
-class Profissional(models.Model):
+class Recurso(models.Model):
     organizacao = models.ForeignKey(
         Organizacao,
         on_delete=models.CASCADE,
-        related_name="profissionais",
-    )
-    usuario = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="profissionais",
+        related_name="recursos",
     )
     nome = models.CharField(max_length=100)
     bio = models.TextField(blank=True)
-    foto = models.ImageField(upload_to="profissionais/", blank=True)
+    foto = models.ImageField(upload_to="recursos/", blank=True)
     capacidade = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     ativo = models.BooleanField(default=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name_plural = "profissionais"
         ordering = ["nome"]
 
     def __str__(self):
@@ -125,8 +117,8 @@ class Servico(models.Model):
     duracao_min = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     preco = models.DecimalField(max_digits=10, decimal_places=2)
     imagem = models.ImageField(upload_to="servicos/", blank=True)
-    profissionais = models.ManyToManyField(
-        Profissional,
+    recursos = models.ManyToManyField(
+        Recurso,
         blank=True,
         related_name="servicos",
     )
@@ -178,8 +170,8 @@ class Disponibilidade(models.Model):
         6: "Domingo",
     }
 
-    profissional = models.ForeignKey(
-        Profissional,
+    recurso = models.ForeignKey(
+        Recurso,
         on_delete=models.CASCADE,
         related_name="disponibilidades",
     )
@@ -190,11 +182,11 @@ class Disponibilidade(models.Model):
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["profissional", "dia_semana", "hora_inicio"]
+        ordering = ["recurso", "dia_semana", "hora_inicio"]
 
     def __str__(self):
         dia = self.DIAS_DA_SEMANA[self.dia_semana]
-        return f"{self.profissional} - {dia} {self.hora_inicio:%H:%M}-{self.hora_fim:%H:%M}"
+        return f"{self.recurso} - {dia} {self.hora_inicio:%H:%M}-{self.hora_fim:%H:%M}"
 
 
 class Agendamento(models.Model):
@@ -226,8 +218,8 @@ class Agendamento(models.Model):
         on_delete=models.PROTECT,
         related_name="agendamentos",
     )
-    profissional = models.ForeignKey(
-        Profissional,
+    recurso = models.ForeignKey(
+        Recurso,
         on_delete=models.PROTECT,
         related_name="agendamentos",
     )
@@ -266,7 +258,7 @@ class Agendamento(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.servico} com {self.profissional} em {self.inicio:%d/%m/%Y %H:%M}"
+        return f"{self.servico} com {self.recurso} em {self.inicio:%d/%m/%Y %H:%M}"
 
     def pode_mudar_para(self, novo_status):
         return novo_status in self.TRANSICOES[self.status]

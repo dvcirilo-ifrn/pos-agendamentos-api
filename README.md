@@ -15,11 +15,11 @@ Cada ideia tem uma especificação completa do app (perfis, telas, fluxos e endp
 - [Oficina Mecânica](docs/oficina-mecanica.md): revisões e reparos agendados para o veículo do cliente.
 - [Salão de Beleza](docs/salao-de-beleza.md): horários para cabelo, manicure e maquiagem.
 - [Estúdio de Tatuagem](docs/estudio-de-tatuagem.md): sessões com o tatuador escolhido.
-- [Personal Trainer](docs/personal-trainer.md): treinos individuais marcados com o profissional.
+- [Personal Trainer](docs/personal-trainer.md): treinos individuais marcados com o personal.
 - [Aulas Particulares](docs/aulas-particulares.md): aulas de reforço para os filhos com professores.
 - [Clínica Odontológica](docs/clinica-odontologica.md): consultas e limpezas com o dentista.
 - [Escola de Natação](docs/escola-de-natacao.md): aulas para adultos e crianças; usa todos os recursos da API.
-- [Laboratório de Informática](docs/laboratorio-de-informatica.md): reserva de lugares nos computadores do laboratório, usando a `capacidade` do profissional.
+- [Laboratório de Informática](docs/laboratorio-de-informatica.md): reserva de lugares nos computadores do laboratório, usando a `capacidade` do recurso.
 
 ## Documentação
 
@@ -49,12 +49,11 @@ Lá estão todos os endpoints, os campos, os filtros e as regras de cada um. Cli
 
 ### Dados de exemplo
 
-A *fixture* `exemplo` cria a organização de slug **`exemplo`** com 3 profissionais, 3 serviços, disponibilidades de segunda a sexta e alguns agendamentos. Todos os usuários têm a senha `exemplo123`:
+A *fixture* `exemplo` cria a organização de slug **`exemplo`** com 3 recursos (profissionais), 3 serviços, disponibilidades de segunda a sexta e alguns agendamentos. Todos os usuários têm a senha `exemplo123`:
 
 | E-mail | Grupo |
 |--------|-------|
-| `dono@exemplo.com` | Dono |
-| `equipe@exemplo.com` | Equipe |
+| `admin@exemplo.com` | Administrador |
 | `cliente@exemplo.com` | Cliente |
 
 ### Criando a organização de uma equipe
@@ -62,10 +61,10 @@ A *fixture* `exemplo` cria a organização de slug **`exemplo`** com 3 profissio
 Pelo admin (http://localhost:8000/admin/):
 
 1. Em **Organizações**, crie a organização (nome e slug);
-2. Em **Usuários**, crie o usuário do dono com:
+2. Em **Usuários**, crie o usuário do administrador com:
     - *username* no formato `slug:email` (ex.: `barbearia-do-ze:ze@email.com`);
-    - a organização, o grupo `Dono` e o e-mail;
-3. Passe o slug e o login do dono para a equipe. O resto (profissionais, serviços, disponibilidades) o dono cadastra pela própria API.
+    - a organização, o grupo `Administrador` e o e-mail;
+3. Passe o slug e o login do administrador para a equipe. O resto (recursos, serviços, disponibilidades) o administrador cadastra pela própria API.
 
 ## Como funciona
 
@@ -77,14 +76,19 @@ Não há chave secreta de API: ela poderia ser extraída de dentro de um app mob
 
 Cada organização tem **seus próprios usuários**. Uma pessoa cadastrada na barbearia não existe na clínica veterinária: o mesmo e-mail pode ser cadastrado nas duas, com senhas diferentes, e uma conta não sabe da outra. Para o usuário final, cada app é um sistema independente.
 
+### Recursos
+
+Um **recurso** é quem ou o que atende os agendamentos: uma pessoa (barbeiro, médico, professor...) ou um espaço/equipamento (sala, laboratório, quadra...). Cada app mostra o nome adequado ao seu negócio.
+
+A `capacidade` do recurso diz quantos agendamentos ele atende ao mesmo tempo: 1 por padrão, ou mais para aulas em grupo, salas e laboratórios.
+
 ### Grupos e permissões
 
 Cada usuário pertence a uma organização e está em um **grupo**. São os grupos e permissões padrão do Django, gerenciados no admin:
 
 | Grupo | Pode |
 |-------|------|
-| `Dono` | tudo o que a Equipe pode, e também editar os dados da organização |
-| `Equipe` | gerenciar profissionais, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
+| `Administrador` | editar os dados da organização; gerenciar recursos, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
 | `Cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
 
 Os grupos são criados por uma *migration*. No admin é possível mudar as permissões de um grupo ou criar novos (ex.: "Recepção", só com `confirmar_agendamento`), sem mudar o código. Os grupos valem para todas as organizações.
@@ -109,8 +113,8 @@ solicitado ──> confirmado ──> concluido
 ```
 
 - O cliente cria o agendamento (`solicitado`);
-- Dono/equipe confirmam (`/confirmar/`) e depois concluem (`/concluir/`);
-- Cliente, dono ou equipe podem cancelar (`/cancelar/`) enquanto não estiver concluído;
+- O administrador confirma (`/confirmar/`) e depois conclui (`/concluir/`);
+- O cliente ou o administrador podem cancelar (`/cancelar/`) enquanto não estiver concluído;
 - O status **não** muda por `PATCH`, apenas por essas ações;
 - Só agendamentos `concluido` podem ser avaliados.
 
@@ -189,12 +193,12 @@ const resposta = await fetch(`${API}/horarios-livres/?${parametros}`, {
 const horariosLivres = await resposta.json();
 ```
 
-Resposta (um item por profissional que realiza o serviço):
+Resposta (um item por recurso que realiza o serviço):
 
 ```json
 [
   {
-    "profissional": {"id": 1, "nome": "Ana Souza"},
+    "recurso": {"id": 1, "nome": "Ana Souza", "foto": null},
     "horarios": ["2026-10-07T08:00:00-03:00", "2026-10-07T08:15:00-03:00", "..."]
   }
 ]
@@ -213,7 +217,7 @@ const resposta = await fetch(`${API}/agendamentos/`, {
   },
   body: JSON.stringify({
     servico: 1,
-    profissional: 1,
+    recurso: 1,
     inicio: "2026-10-07T08:00:00-03:00",
   }),
 });
@@ -237,7 +241,7 @@ const resposta = await fetch(`${API}/agendamentos/?${parametros}`, {
 
 ### Confirmar, concluir e cancelar
 
-As ações são `POST` sem corpo. Confirmar e concluir são só para dono e equipe:
+As ações são `POST` sem corpo. Confirmar e concluir são só para o administrador:
 
 ```js
 await fetch(`${API}/agendamentos/${id}/confirmar/`, {
@@ -263,11 +267,11 @@ await fetch(`${API}/agendamentos/${id}/avaliar/`, {
 });
 ```
 
-As avaliações ficam em `GET /avaliacoes/`, visíveis para todos da organização. Use `?profissional=<id>` para ver as de um profissional.
+As avaliações ficam em `GET /avaliacoes/`, visíveis para todos da organização. Use `?recurso=<id>` para ver as de um recurso.
 
 ### Enviar uma imagem
 
-A organização (`logo`), os profissionais (`foto`), os serviços (`imagem`), os atendidos (`foto`) e o próprio usuário (`foto`, em `/auth/eu/`) podem ter imagem. O envio é feito com `FormData` (`multipart/form-data`) no `POST` ou `PATCH` do recurso:
+A organização (`logo`), os recursos (`foto`), os serviços (`imagem`), os atendidos (`foto`) e o próprio usuário (`foto`, em `/auth/eu/`) podem ter imagem. O envio é feito com `FormData` (`multipart/form-data`) no `POST` ou `PATCH` do recurso:
 
 ```js
 const formulario = new FormData();
@@ -306,7 +310,7 @@ if (resposta.ok) {
 ## Paginação e erros
 
 - As listas são paginadas em 20 itens: `{"count", "next", "previous", "results"}`. Use `?page=2`;
-- **400**: erro de validação, ex.: `{"inicio": ["O profissional não tem vaga neste horário."]}`;
+- **400**: erro de validação, ex.: `{"inicio": ["O recurso não tem vaga neste horário."]}`;
 - **401**: token ausente, inválido ou expirado;
 - **403**: você não tem permissão para a ação;
 - **404**: o objeto não existe na sua organização;

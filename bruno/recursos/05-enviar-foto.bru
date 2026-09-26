@@ -1,11 +1,11 @@
 meta {
-  name: Enviar foto do profissional (dono/equipe)
+  name: Enviar foto do recurso (administrador)
   type: http
   seq: 5
 }
 
 patch {
-  url: {{baseUrl}}/api/profissionais/{{profissional_id}}/
+  url: {{baseUrl}}/api/recursos/{{recurso_id}}/
   body: multipartForm
   auth: inherit
 }

@@ -13,7 +13,7 @@ get {
 params:query {
   servico: 1
   data: {{proximo_dia_util}}
-  ~profissional: 1
+  ~recurso: 1
 }
 
 script:pre-request {
@@ -30,11 +30,11 @@ script:pre-request {
 script:post-response {
   const livre = res.body.find((item) => item.horarios.length > 0);
   if (livre) {
-    bru.setVar("profissional_livre", livre.profissional.id);
+    bru.setVar("recurso_livre", livre.recurso.id);
     bru.setVar("inicio_livre", livre.horarios[0]);
   }
 }
 
 docs {
-  Consulta o próximo dia útil e salva o primeiro horário livre em `inicio_livre` e `profissional_livre`, usados em "agendamentos/Criar agendamento".
+  Consulta o próximo dia útil e salva o primeiro horário livre em `inicio_livre` e `recurso_livre`, usados em "agendamentos/Criar agendamento".
 }

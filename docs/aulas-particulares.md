@@ -2,7 +2,7 @@
 
 App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-Os responsáveis cadastram os filhos e agendam aulas de reforço com professores. Adultos também podem agendar aulas para si. O **dono** gerencia os professores, as disciplinas, os horários e a agenda.
+Os responsáveis cadastram os filhos e agendam aulas de reforço com professores. Adultos também podem agendar aulas para si. O **administrador** gerencia os professores, as disciplinas, os horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -11,7 +11,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
 | Responsável / aluno | `Cliente` | cadastra seus alunos; agenda, cancela e avalia |
-| Dono | `Dono` | gerencia o negócio, os professores, os serviços e os horários; confirma, conclui e cancela |
+| Administrador | `Administrador` | gerencia o negócio, os professores, os serviços e os horários; confirma, conclui e cancela |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
@@ -20,26 +20,26 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | No app | Na API |
 |--------|--------|
 | Escola de reforço | **organização** |
-| Professor | **profissional** |
+| Professor | **recurso** |
 | Serviços oferecidos | **serviços** |
 | Horários de atendimento de cada professor | **disponibilidades** |
 | Aluno | **atendido** |
 | Aula | **agendamento** |
 | Avaliação da aula | **nota** e **comentário** do agendamento |
 
-O app mostra "Professor" onde a API diz "profissional".
+O app mostra "Professor" onde a API diz "recurso".
 
 ## 3. Configuração inicial
 
 ### No admin (feita pelo professor da disciplina)
 
 1. Criar a organização `aulas-particulares`;
-2. Criar o usuário do dono no grupo `Dono` (*username* `aulas-particulares:email`).
+2. Criar o usuário do administrador no grupo `Administrador` (*username* `aulas-particulares:email`).
 
-### Pelo app, logado como dono
+### Pelo app, logado como administrador
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
-2. Cadastrar os professores (`POST /profissionais/`) com foto, ex.: `{"nome": "Prof. Marcos", "bio": "Matemática e física para ensino fundamental e médio"}`;
+2. Cadastrar os professores (`POST /recursos/`) com foto, ex.: `{"nome": "Prof. Marcos", "bio": "Matemática e física para ensino fundamental e médio"}`;
 3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os professores que o realizam:
 
 | Serviço | Duração | Preço |
@@ -77,8 +77,8 @@ Os dados ficam em `atributos` (JSON livre). Formato adotado pelo app:
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "aulas-particulares"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
-| Professores | `GET /profissionais/` (foto, bio, serviços) |
-| Avaliações de um professor | `GET /avaliacoes/?profissional=<id>` (paginado) |
+| Professores | `GET /recursos/` (foto, bio, serviços) |
+| Avaliações de um professor | `GET /avaliacoes/?recurso=<id>` (paginado) |
 
 ### Responsável / aluno
 
@@ -92,18 +92,18 @@ Os dados ficam em `atributos` (JSON livre). Formato adotado pelo app:
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
 | Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
 
-### Dono
+### Administrador
 
 | Tela | Endpoints |
 |------|-----------|
 | A confirmar | `GET /agendamentos/?status=solicitado` |
-| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por professor (`profissional`) |
+| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por professor (`recurso`) |
 | Ficha do aluno | `GET /atendidos/{id}/` |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Professores (criar, editar, desativar) | `POST` e `PATCH /profissionais/`; "desativar" é `ativo: false` |
+| Professores (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?profissional=<id>` |
+| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
 ## 7. Fluxos
 
@@ -112,8 +112,8 @@ Os dados ficam em `atributos` (JSON livre). Formato adotado pelo app:
 1. **Para quem?** "Eu" (sem atendido) ou um aluno da lista;
 2. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
 3. **Com quem?** Um professor específico ou "qualquer um";
-4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&profissional=<id>` se escolheu alguém). Mostra os horários agrupados por professor;
-5. **Confirmação:** `POST /agendamentos/` com `servico`, `profissional`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "prova de frações na sexta");
+4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por professor;
+5. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "prova de frações na sexta");
 6. Aparece em "Próximos" como **solicitado**.
 
 Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
@@ -121,9 +121,9 @@ Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostr
 ### Ciclo de vida
 
 ```
-solicitado ──(dono confirma)──> confirmado ──(dono conclui)──> concluido ──(cliente avalia)
-     │                              │
-     └──(cliente ou dono cancela)───┴──> cancelado
+solicitado ──(administrador confirma)──> confirmado ──(administrador conclui)──> concluido ──(cliente avalia)
+     │                                   │
+     └───────────────────────────────────┴──> cancelado (cliente ou administrador cancela)
 ```
 
 ### Avaliar
@@ -161,8 +161,8 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Meus alunos: cadastro com foto e atributos;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem professor escolhido;
 - [ ] Próximos e histórico, com paginação;
-- [ ] Dono: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Dono: dados do negócio, professores, serviços e horários, com envio de imagens;
+- [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
+- [ ] Administrador: dados do negócio, professores, serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil do professor;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

@@ -1,11 +1,11 @@
 meta {
-  name: Editar profissional (dono/equipe)
+  name: Editar recurso (administrador)
   type: http
   seq: 4
 }
 
 patch {
-  url: {{baseUrl}}/api/profissionais/{{profissional_id}}/
+  url: {{baseUrl}}/api/recursos/{{recurso_id}}/
   body: json
   auth: inherit
 }

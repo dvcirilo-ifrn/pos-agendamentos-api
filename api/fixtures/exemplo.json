@@ -18,10 +18,10 @@
     "password": "pbkdf2_sha256$1000000$M2kIqDmZ7rbFQND5P4XlJ7$F9Kz2weZy0WDigBK5/S9p6cOV6jwsag3MNRvv/T/OkQ=",
     "last_login": null,
     "is_superuser": false,
-    "username": "exemplo:dono@exemplo.com",
-    "first_name": "Dona Exemplo",
+    "username": "exemplo:admin@exemplo.com",
+    "first_name": "Administrador Exemplo",
     "last_name": "",
-    "email": "dono@exemplo.com",
+    "email": "admin@exemplo.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2026-09-25T04:28:47.913Z",
@@ -29,31 +29,7 @@
     "foto": "",
     "groups": [
       [
-        "Dono"
-      ]
-    ],
-    "user_permissions": []
-  }
-},
-{
-  "model": "api.user",
-  "pk": 3,
-  "fields": {
-    "password": "pbkdf2_sha256$1000000$M28mc7BtVFnY7TfosmBXKw$O7EKLwfEbOwXt9On//N9zYMDwG8sLxhB3dzqW9yjfuo=",
-    "last_login": null,
-    "is_superuser": false,
-    "username": "exemplo:equipe@exemplo.com",
-    "first_name": "Equipe Exemplo",
-    "last_name": "",
-    "email": "equipe@exemplo.com",
-    "is_staff": false,
-    "is_active": true,
-    "date_joined": "2026-09-25T04:28:48.026Z",
-    "organizacao": 1,
-    "foto": "",
-    "groups": [
-      [
-        "Equipe"
+        "Administrador"
       ]
     ],
     "user_permissions": []
@@ -84,44 +60,42 @@
   }
 },
 {
-  "model": "api.profissional",
+  "model": "api.recurso",
   "pk": 1,
   "fields": {
     "organizacao": 1,
-    "usuario": null,
     "nome": "Ana Souza",
     "bio": "10 anos de experiência.",
     "foto": "",
+    "capacidade": 1,
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.275Z",
     "atualizado_em": "2026-09-25T04:28:48.275Z"
   }
 },
 {
-  "model": "api.profissional",
+  "model": "api.recurso",
   "pk": 2,
   "fields": {
     "organizacao": 1,
-    "usuario": [
-      "exemplo:equipe@exemplo.com"
-    ],
     "nome": "Bruno Lima",
     "bio": "Especialista em atendimentos longos.",
     "foto": "",
+    "capacidade": 1,
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.278Z",
     "atualizado_em": "2026-09-25T04:28:48.284Z"
   }
 },
 {
-  "model": "api.profissional",
+  "model": "api.recurso",
   "pk": 3,
   "fields": {
     "organizacao": 1,
-    "usuario": null,
     "nome": "Carla Dias",
     "bio": "Atende pela manhã e à tarde.",
     "foto": "",
+    "capacidade": 1,
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.281Z",
     "atualizado_em": "2026-09-25T04:28:48.281Z"
@@ -140,7 +114,7 @@
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.298Z",
     "atualizado_em": "2026-09-25T04:28:48.298Z",
-    "profissionais": [
+    "recursos": [
       1,
       2,
       3
@@ -160,7 +134,7 @@
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.301Z",
     "atualizado_em": "2026-09-25T04:28:48.301Z",
-    "profissionais": [
+    "recursos": [
       1,
       2
     ]
@@ -179,7 +153,7 @@
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.304Z",
     "atualizado_em": "2026-09-25T04:28:48.304Z",
-    "profissionais": [
+    "recursos": [
       2,
       3
     ]
@@ -208,7 +182,7 @@
   "model": "api.disponibilidade",
   "pk": 1,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 0,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -220,7 +194,7 @@
   "model": "api.disponibilidade",
   "pk": 2,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 0,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -232,7 +206,7 @@
   "model": "api.disponibilidade",
   "pk": 3,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 1,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -244,7 +218,7 @@
   "model": "api.disponibilidade",
   "pk": 4,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 1,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -256,7 +230,7 @@
   "model": "api.disponibilidade",
   "pk": 5,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 2,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -268,7 +242,7 @@
   "model": "api.disponibilidade",
   "pk": 6,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 2,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -280,7 +254,7 @@
   "model": "api.disponibilidade",
   "pk": 7,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 3,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -292,7 +266,7 @@
   "model": "api.disponibilidade",
   "pk": 8,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 3,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -304,7 +278,7 @@
   "model": "api.disponibilidade",
   "pk": 9,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 4,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -316,7 +290,7 @@
   "model": "api.disponibilidade",
   "pk": 10,
   "fields": {
-    "profissional": 1,
+    "recurso": 1,
     "dia_semana": 4,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -328,7 +302,7 @@
   "model": "api.disponibilidade",
   "pk": 11,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 0,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -340,7 +314,7 @@
   "model": "api.disponibilidade",
   "pk": 12,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 0,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -352,7 +326,7 @@
   "model": "api.disponibilidade",
   "pk": 13,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 1,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -364,7 +338,7 @@
   "model": "api.disponibilidade",
   "pk": 14,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 1,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -376,7 +350,7 @@
   "model": "api.disponibilidade",
   "pk": 15,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 2,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -388,7 +362,7 @@
   "model": "api.disponibilidade",
   "pk": 16,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 2,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -400,7 +374,7 @@
   "model": "api.disponibilidade",
   "pk": 17,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 3,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -412,7 +386,7 @@
   "model": "api.disponibilidade",
   "pk": 18,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 3,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -424,7 +398,7 @@
   "model": "api.disponibilidade",
   "pk": 19,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 4,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -436,7 +410,7 @@
   "model": "api.disponibilidade",
   "pk": 20,
   "fields": {
-    "profissional": 2,
+    "recurso": 2,
     "dia_semana": 4,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -448,7 +422,7 @@
   "model": "api.disponibilidade",
   "pk": 21,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 0,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -460,7 +434,7 @@
   "model": "api.disponibilidade",
   "pk": 22,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 0,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -472,7 +446,7 @@
   "model": "api.disponibilidade",
   "pk": 23,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 1,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -484,7 +458,7 @@
   "model": "api.disponibilidade",
   "pk": 24,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 1,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -496,7 +470,7 @@
   "model": "api.disponibilidade",
   "pk": 25,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 2,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -508,7 +482,7 @@
   "model": "api.disponibilidade",
   "pk": 26,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 2,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -520,7 +494,7 @@
   "model": "api.disponibilidade",
   "pk": 27,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 3,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -532,7 +506,7 @@
   "model": "api.disponibilidade",
   "pk": 28,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 3,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -544,7 +518,7 @@
   "model": "api.disponibilidade",
   "pk": 29,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 4,
     "hora_inicio": "08:00:00",
     "hora_fim": "12:00:00",
@@ -556,7 +530,7 @@
   "model": "api.disponibilidade",
   "pk": 30,
   "fields": {
-    "profissional": 3,
+    "recurso": 3,
     "dia_semana": 4,
     "hora_inicio": "13:00:00",
     "hora_fim": "18:00:00",
@@ -570,7 +544,7 @@
   "fields": {
     "organizacao": 1,
     "servico": 1,
-    "profissional": 1,
+    "recurso": 1,
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
@@ -591,7 +565,7 @@
   "fields": {
     "organizacao": 1,
     "servico": 2,
-    "profissional": 2,
+    "recurso": 2,
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
@@ -612,7 +586,7 @@
   "fields": {
     "organizacao": 1,
     "servico": 1,
-    "profissional": 1,
+    "recurso": 1,
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
@@ -633,7 +607,7 @@
   "fields": {
     "organizacao": 1,
     "servico": 2,
-    "profissional": 2,
+    "recurso": 2,
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
@@ -654,7 +628,7 @@
   "fields": {
     "organizacao": 1,
     "servico": 3,
-    "profissional": 3,
+    "recurso": 3,
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],

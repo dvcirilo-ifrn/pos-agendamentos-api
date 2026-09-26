@@ -2,7 +2,7 @@
 
 App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-Os clientes cadastram seus veículos e agendam revisões e reparos. O **dono** da oficina gerencia os mecânicos, os serviços, os horários e a agenda.
+Os clientes cadastram seus veículos e agendam revisões e reparos. O **administrador** da oficina gerencia os mecânicos, os serviços, os horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -11,7 +11,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
 | Cliente | `Cliente` | cadastra seus veículos; agenda, cancela e avalia |
-| Dono da oficina | `Dono` | gerencia o negócio, os mecânicos, os serviços e os horários; confirma, conclui e cancela |
+| Administrador | `Administrador` | gerencia o negócio, os mecânicos, os serviços e os horários; confirma, conclui e cancela |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
@@ -20,26 +20,26 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | No app | Na API |
 |--------|--------|
 | Oficina | **organização** |
-| Mecânico | **profissional** |
+| Mecânico | **recurso** |
 | Serviços oferecidos | **serviços** |
 | Horários de atendimento de cada mecânico | **disponibilidades** |
 | Veículo | **atendido** |
 | Serviço agendado | **agendamento** |
 | Avaliação do serviço agendado | **nota** e **comentário** do agendamento |
 
-O app mostra "Mecânico" onde a API diz "profissional".
+O app mostra "Mecânico" onde a API diz "recurso".
 
 ## 3. Configuração inicial
 
 ### No admin (feita pelo professor da disciplina)
 
 1. Criar a organização `oficina-mecanica`;
-2. Criar o usuário do dono no grupo `Dono` (*username* `oficina-mecanica:email`).
+2. Criar o usuário do administrador no grupo `Administrador` (*username* `oficina-mecanica:email`).
 
-### Pelo app, logado como dono
+### Pelo app, logado como administrador
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
-2. Cadastrar os mecânicos (`POST /profissionais/`) com foto, ex.: `{"nome": "Roberto", "bio": "Motor e suspensão"}`;
+2. Cadastrar os mecânicos (`POST /recursos/`) com foto, ex.: `{"nome": "Roberto", "bio": "Motor e suspensão"}`;
 3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os mecânicos que o realizam:
 
 | Serviço | Duração | Preço |
@@ -78,8 +78,8 @@ Todo serviço agendado é para um veículo: o app exige o campo `atendido` ao ag
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "oficina-mecanica"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
-| Mecânicos | `GET /profissionais/` (foto, bio, serviços) |
-| Avaliações de um mecânico | `GET /avaliacoes/?profissional=<id>` (paginado) |
+| Mecânicos | `GET /recursos/` (foto, bio, serviços) |
+| Avaliações de um mecânico | `GET /avaliacoes/?recurso=<id>` (paginado) |
 
 ### Cliente
 
@@ -93,18 +93,18 @@ Todo serviço agendado é para um veículo: o app exige o campo `atendido` ao ag
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
 | Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
 
-### Dono
+### Administrador
 
 | Tela | Endpoints |
 |------|-----------|
 | A confirmar | `GET /agendamentos/?status=solicitado` |
-| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por mecânico (`profissional`) |
+| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por mecânico (`recurso`) |
 | Ficha do veículo | `GET /atendidos/{id}/` |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Mecânicos (criar, editar, desativar) | `POST` e `PATCH /profissionais/`; "desativar" é `ativo: false` |
+| Mecânicos (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?profissional=<id>` |
+| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
 ## 6. Fluxos
 
@@ -113,8 +113,8 @@ Todo serviço agendado é para um veículo: o app exige o campo `atendido` ao ag
 1. **Para qual veículo?** Escolhe da lista, ou cadastra um novo;
 2. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
 3. **Com quem?** Um mecânico específico ou "qualquer um";
-4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&profissional=<id>` se escolheu alguém). Mostra os horários agrupados por mecânico;
-5. **Confirmação:** `POST /agendamentos/` com `servico`, `profissional`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "barulho na suspensão dianteira");
+4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por mecânico;
+5. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "barulho na suspensão dianteira");
 6. Aparece em "Próximos" como **solicitado**.
 
 Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
@@ -122,9 +122,9 @@ Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostr
 ### Ciclo de vida
 
 ```
-solicitado ──(dono confirma)──> confirmado ──(dono conclui)──> concluido ──(cliente avalia)
-     │                              │
-     └──(cliente ou dono cancela)───┴──> cancelado
+solicitado ──(administrador confirma)──> confirmado ──(administrador conclui)──> concluido ──(cliente avalia)
+     │                                   │
+     └───────────────────────────────────┴──> cancelado (cliente ou administrador cancela)
 ```
 
 ### Avaliar
@@ -162,8 +162,8 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Meus veículos: cadastro com foto e atributos;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem mecânico escolhido;
 - [ ] Próximos e histórico, com paginação;
-- [ ] Dono: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Dono: dados do negócio, mecânicos, serviços e horários, com envio de imagens;
+- [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
+- [ ] Administrador: dados do negócio, mecânicos, serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil do mecânico;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

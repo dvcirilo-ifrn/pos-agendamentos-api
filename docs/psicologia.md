@@ -2,7 +2,7 @@
 
 App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-Os pacientes agendam sessões de terapia com o psicólogo. O **dono** do consultório gerencia os psicólogos, os serviços, os horários e a agenda.
+Os pacientes agendam sessões de terapia com o psicólogo. O **administrador** do consultório gerencia os psicólogos, os serviços, os horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -11,7 +11,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
 | Paciente | `Cliente` | agenda e cancela |
-| Dono do consultório | `Dono` | gerencia o negócio, os psicólogos, os serviços e os horários; confirma, conclui e cancela |
+| Administrador | `Administrador` | gerencia o negócio, os psicólogos, os serviços e os horários; confirma, conclui e cancela |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
@@ -20,12 +20,12 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | No app | Na API |
 |--------|--------|
 | Consultório | **organização** |
-| Psicólogo | **profissional** |
+| Psicólogo | **recurso** |
 | Serviços oferecidos | **serviços** |
 | Horários de atendimento de cada psicólogo | **disponibilidades** |
 | Sessão | **agendamento** |
 
-O app mostra "Psicólogo" onde a API diz "profissional".
+O app mostra "Psicólogo" onde a API diz "recurso".
 
 Não são usados: atendidos (o paciente agenda sempre para si) e avaliações.
 
@@ -34,12 +34,12 @@ Não são usados: atendidos (o paciente agenda sempre para si) e avaliações.
 ### No admin (feita pelo professor da disciplina)
 
 1. Criar a organização `psicologia`;
-2. Criar o usuário do dono no grupo `Dono` (*username* `psicologia:email`).
+2. Criar o usuário do administrador no grupo `Administrador` (*username* `psicologia:email`).
 
-### Pelo app, logado como dono
+### Pelo app, logado como administrador
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
-2. Cadastrar os psicólogos (`POST /profissionais/`) com foto, ex.: `{"nome": "Dra. Paula", "bio": "Terapia cognitivo-comportamental – CRP 00/0000"}`;
+2. Cadastrar os psicólogos (`POST /recursos/`) com foto, ex.: `{"nome": "Dra. Paula", "bio": "Terapia cognitivo-comportamental – CRP 00/0000"}`;
 3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os psicólogos que o realizam:
 
 | Serviço | Duração | Preço |
@@ -64,7 +64,7 @@ Não são usados: atendidos (o paciente agenda sempre para si) e avaliações.
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "psicologia"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
-| Psicólogos | `GET /profissionais/` (foto, bio, serviços) |
+| Psicólogos | `GET /recursos/` (foto, bio, serviços) |
 
 ### Paciente
 
@@ -75,17 +75,17 @@ Não são usados: atendidos (o paciente agenda sempre para si) e avaliações.
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
 | Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" conforme status e permissões |
 
-### Dono
+### Administrador
 
 | Tela | Endpoints |
 |------|-----------|
 | A confirmar | `GET /agendamentos/?status=solicitado` |
-| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por psicólogo (`profissional`) |
+| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por psicólogo (`recurso`) |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Psicólogos (criar, editar, desativar) | `POST` e `PATCH /profissionais/`; "desativar" é `ativo: false` |
+| Psicólogos (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?profissional=<id>` |
+| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
 ## 6. Fluxos
 
@@ -93,8 +93,8 @@ Não são usados: atendidos (o paciente agenda sempre para si) e avaliações.
 
 1. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
 2. **Com quem?** Um psicólogo específico ou "qualquer um";
-3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&profissional=<id>` se escolheu alguém). Mostra os horários agrupados por psicólogo;
-4. **Confirmação:** `POST /agendamentos/` com `servico`, `profissional`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "prefiro sessões no fim da tarde");
+3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por psicólogo;
+4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "prefiro sessões no fim da tarde");
 5. Aparece em "Próximos" como **solicitado**.
 
 Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
@@ -102,9 +102,9 @@ Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostr
 ### Ciclo de vida
 
 ```
-solicitado ──(dono confirma)──> confirmado ──(dono conclui)──> concluido
-     │                              │
-     └──(cliente ou dono cancela)───┴──> cancelado
+solicitado ──(administrador confirma)──> confirmado ──(administrador conclui)──> concluido
+     │                                   │
+     └───────────────────────────────────┴──> cancelado (cliente ou administrador cancela)
 ```
 
 ## 7. Regras de interface por permissão
@@ -135,7 +135,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Logo do negócio e foto do usuário;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem psicólogo escolhido;
 - [ ] Próximos e histórico, com paginação;
-- [ ] Dono: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Dono: dados do negócio, psicólogos, serviços e horários, com envio de imagens;
+- [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
+- [ ] Administrador: dados do negócio, psicólogos, serviços e horários, com envio de imagens;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.
