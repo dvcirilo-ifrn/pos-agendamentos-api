@@ -368,6 +368,12 @@ class AgendamentoTests(BaseTestCase):
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("inicio", resposta.data)
 
+    def test_status_enviado_e_ignorado(self):
+        resposta = self.agendar(horario(self.segunda, 9), status="confirmado")
+        self.assertEqual(resposta.status_code, 201)
+        self.assertEqual(resposta.data["status"], "solicitado")
+        self.assertEqual(Agendamento.objects.get(id=resposta.data["id"]).status, Agendamento.SOLICITADO)
+
     def test_fim_enviado_e_ignorado(self):
         inicio = horario(self.segunda, 9)
         resposta = self.agendar(inicio, fim=(inicio + timedelta(hours=3)).isoformat())
