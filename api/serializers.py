@@ -1,6 +1,7 @@
 from datetime import timedelta
 
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
@@ -15,9 +16,7 @@ from .models import (
     Organizacao,
     Profissional,
     Servico,
-    Vinculo,
 )
-from .permissions import get_vinculo
 
 User = get_user_model()
 
@@ -48,21 +47,24 @@ class CadastroSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "nome", "email", "senha", "organizacao"]
         extra_kwargs = {"email": {"required": True}}
+        validators = []
 
     def validate_email(self, email):
-        email = email.lower()
-        if User.objects.filter(username=email).exists():
-            raise serializers.ValidationError("E-mail já cadastrado.")
-        return email
+        return email.lower()
 
     def validate_senha(self, senha):
         validate_password(senha)
         return senha
 
+    def validate(self, dados):
+        if User.objects.filter(organizacao=dados["organizacao"], email=dados["email"]).exists():
+            raise serializers.ValidationError({"email": "E-mail já cadastrado nesta organização."})
+        return dados
+
     def create(self, dados):
-        organizacao = dados.pop("organizacao")
-        usuario = User.objects.create_user(username=dados["email"], **dados)
-        Vinculo.objects.create(usuario=usuario, organizacao=organizacao, papel=Vinculo.CLIENTE)
+        username = f"{dados['organizacao'].slug}:{dados['email']}"
+        usuario = User.objects.create_user(username=username, **dados)
+        usuario.groups.add(Group.objects.get(name="Cliente"))
         return usuario
 
 
@@ -72,18 +74,13 @@ class LoginSerializer(serializers.Serializer):
     senha = serializers.CharField(write_only=True, style={"input_type": "password"})
 
     def validate(self, dados):
-        usuario = authenticate(username=dados["email"].lower(), password=dados["senha"])
-        if usuario is None:
-            raise serializers.ValidationError("E-mail ou senha inválidos.")
-
-        vinculo = Vinculo.objects.filter(
-            usuario=usuario, organizacao__slug=dados["organizacao"]
+        usuario = User.objects.filter(
+            organizacao__slug=dados["organizacao"], email=dados["email"].lower()
         ).first()
-        if vinculo is None:
-            raise serializers.ValidationError("Você não tem vínculo com esta organização.")
+        if usuario is None or not usuario.is_active or not usuario.check_password(dados["senha"]):
+            raise serializers.ValidationError("Organização, e-mail ou senha inválidos.")
 
         refresh = RefreshToken.for_user(usuario)
-        refresh["organizacao_id"] = vinculo.organizacao_id
         return {"refresh": str(refresh), "access": str(refresh.access_token)}
 
 
@@ -94,25 +91,29 @@ class TokensSerializer(serializers.Serializer):
 
 class EuSerializer(serializers.ModelSerializer):
     nome = serializers.CharField(source="first_name")
-    papel = serializers.SerializerMethodField()
-    organizacao = serializers.SerializerMethodField()
+    organizacao = OrganizacaoSerializer(read_only=True)
+    grupos = serializers.SlugRelatedField(
+        source="groups",
+        slug_field="name",
+        many=True,
+        read_only=True,
+        help_text='Grupos do usuário, ex.: ["Cliente"].',
+    )
+    permissoes = serializers.SerializerMethodField(
+        help_text='Permissões do usuário, ex.: ["api.add_agendamento", "api.cancelar_agendamento"].'
+    )
 
     class Meta:
         model = User
-        fields = ["id", "nome", "email", "foto", "papel", "organizacao"]
+        fields = ["id", "nome", "email", "foto", "grupos", "permissoes", "organizacao"]
         read_only_fields = ["email"]
         extra_kwargs = {
             "foto": {"allow_null": True, "help_text": AJUDA_IMAGEM},
         }
 
-    @extend_schema_field(serializers.ChoiceField(choices=Vinculo.PAPEIS))
-    def get_papel(self, usuario):
-        return get_vinculo(self.context["request"]).papel
-
-    @extend_schema_field(OrganizacaoSerializer)
-    def get_organizacao(self, usuario):
-        organizacao = get_vinculo(self.context["request"]).organizacao
-        return OrganizacaoSerializer(organizacao, context=self.context).data
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_permissoes(self, usuario):
+        return sorted(usuario.get_all_permissions())
 
 
 class ProfissionalSerializer(serializers.ModelSerializer):
@@ -126,8 +127,8 @@ class ProfissionalSerializer(serializers.ModelSerializer):
         }
 
     def validate_usuario(self, usuario):
-        organizacao_id = self.context["request"].auth["organizacao_id"]
-        if usuario and not usuario.vinculos.filter(organizacao_id=organizacao_id).exists():
+        organizacao_id = self.context["request"].user.organizacao_id
+        if usuario and usuario.organizacao_id != organizacao_id:
             raise serializers.ValidationError("Usuário não pertence a esta organização.")
         return usuario
 
@@ -143,7 +144,7 @@ class ServicoSerializer(serializers.ModelSerializer):
         }
 
     def validate_profissionais(self, profissionais):
-        organizacao_id = self.context["request"].auth["organizacao_id"]
+        organizacao_id = self.context["request"].user.organizacao_id
         for profissional in profissionais:
             if profissional.organizacao_id != organizacao_id:
                 raise serializers.ValidationError(f"Profissional {profissional.id} não encontrado.")
@@ -161,7 +162,7 @@ class DisponibilidadeSerializer(serializers.ModelSerializer):
         }
 
     def validate_profissional(self, profissional):
-        if profissional.organizacao_id != self.context["request"].auth["organizacao_id"]:
+        if profissional.organizacao_id != self.context["request"].user.organizacao_id:
             raise serializers.ValidationError("Profissional não encontrado.")
         return profissional
 
@@ -219,18 +220,18 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         }
 
     def validate_servico(self, servico):
-        if servico.organizacao_id != self.context["request"].auth["organizacao_id"] or not servico.ativo:
+        if servico.organizacao_id != self.context["request"].user.organizacao_id or not servico.ativo:
             raise serializers.ValidationError("Serviço não encontrado.")
         return servico
 
     def validate_profissional(self, profissional):
-        if profissional.organizacao_id != self.context["request"].auth["organizacao_id"] or not profissional.ativo:
+        if profissional.organizacao_id != self.context["request"].user.organizacao_id or not profissional.ativo:
             raise serializers.ValidationError("Profissional não encontrado.")
         return profissional
 
     def validate_atendido(self, atendido):
         request = self.context["request"]
-        if atendido and (atendido.organizacao_id != request.auth["organizacao_id"] or atendido.dono != request.user):
+        if atendido and (atendido.organizacao_id != request.user.organizacao_id or atendido.dono != request.user):
             raise serializers.ValidationError("Atendido não encontrado.")
         return atendido
 
@@ -273,7 +274,7 @@ class AvaliacaoSerializer(serializers.ModelSerializer):
 
     def validate_agendamento(self, agendamento):
         request = self.context["request"]
-        if agendamento.organizacao_id != request.auth["organizacao_id"] or agendamento.cliente != request.user:
+        if agendamento.organizacao_id != request.user.organizacao_id or agendamento.cliente != request.user:
             raise serializers.ValidationError("Agendamento não encontrado.")
         if agendamento.status != Agendamento.CONCLUIDO:
             raise serializers.ValidationError("Só é possível avaliar agendamentos concluídos.")

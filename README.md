@@ -45,19 +45,21 @@ Lá estão todos os endpoints, os campos, os filtros e as regras de cada um. Cli
 
 A *fixture* `exemplo` cria a organização de slug **`exemplo`** com 3 profissionais, 3 serviços, disponibilidades de segunda a sexta e alguns agendamentos. Todos os usuários têm a senha `exemplo123`:
 
-| E-mail | Papel |
+| E-mail | Grupo |
 |--------|-------|
-| `dono@exemplo.com` | dono |
-| `equipe@exemplo.com` | equipe |
-| `cliente@exemplo.com` | cliente |
+| `dono@exemplo.com` | Dono |
+| `equipe@exemplo.com` | Equipe |
+| `cliente@exemplo.com` | Cliente |
 
 ### Criando a organização de uma equipe
 
 Pelo admin (http://localhost:8000/admin/):
 
-1. Crie o usuário do dono em **Usuários**, usando o e-mail também como *username*;
-2. Em **Organizações**, crie a organização (nome, slug e dono) e, na mesma tela, adicione um **vínculo** com esse usuário e o papel `dono`;
-3. Passe o slug para a equipe. O resto (profissionais, serviços, disponibilidades) o dono cadastra pela própria API.
+1. Em **Organizações**, crie a organização (nome e slug);
+2. Em **Usuários**, crie o usuário do dono com:
+    - *username* no formato `slug:email` (ex.: `barbearia-do-ze:ze@email.com`);
+    - a organização, o grupo `Dono` e o e-mail;
+3. Passe o slug e o login do dono para a equipe. O resto (profissionais, serviços, disponibilidades) o dono cadastra pela própria API.
 
 ## Como funciona
 
@@ -65,26 +67,32 @@ Pelo admin (http://localhost:8000/admin/):
 
 Toda organização tem um **slug** público, por exemplo `barbearia-do-ze`. O app de cada equipe usa sempre o mesmo slug no cadastro e no login.
 
-Não há chave secreta de API: ela poderia ser extraída de dentro de um app mobile. A organização é escolhida no login e fica gravada **dentro do token**.
+Não há chave secreta de API: ela poderia ser extraída de dentro de um app mobile.
 
-### Papéis
+Cada organização tem **seus próprios usuários**. Uma pessoa cadastrada na barbearia não existe na clínica veterinária: o mesmo e-mail pode ser cadastrado nas duas, com senhas diferentes, e uma conta não sabe da outra. Para o usuário final, cada app é um sistema independente.
 
-Um usuário se liga a uma organização por um **vínculo**, que tem um papel:
+### Grupos e permissões
 
-| Papel | Pode |
+Cada usuário pertence a uma organização e está em um **grupo**. São os grupos e permissões padrão do Django, gerenciados no admin:
+
+| Grupo | Pode |
 |-------|------|
-| `dono` | tudo o que a equipe pode, e também editar os dados da organização |
-| `equipe` | gerenciar profissionais, serviços e disponibilidades; confirmar, concluir e cancelar agendamentos |
-| `cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+| `Dono` | tudo o que a Equipe pode, e também editar os dados da organização |
+| `Equipe` | gerenciar profissionais, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
+| `Cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+
+Os grupos são criados por uma *migration*. No admin é possível mudar as permissões de um grupo ou criar novos (ex.: "Recepção", só com `confirmar_agendamento`), sem mudar o código. Os grupos valem para todas as organizações.
+
+`GET /api/auth/eu/` retorna os `grupos` e as `permissoes` do usuário logado. Use as permissões para mostrar só os botões permitidos (ex.: "Confirmar" apenas se `permissoes` incluir `api.confirmar_agendamento`).
 
 ### Autenticação
 
 1. **Cadastro** (`POST /api/auth/cadastro/`): cria o usuário como `cliente` da organização;
-2. **Login** (`POST /api/auth/login/`): retorna os tokens `access` e `refresh`. O `access` carrega o `organizacao_id`;
+2. **Login** (`POST /api/auth/login/`): procura o usuário pelo slug da organização e pelo e-mail, confere a senha e retorna os tokens `access` e `refresh`;
 3. Em todas as outras requisições, envie o cabeçalho `Authorization: Bearer <access>`;
 4. O `access` expira em 30 minutos. Use o `refresh` em `POST /api/auth/renovar/` para obter um novo.
 
-A API **nunca** confia em uma organização enviada pelo cliente depois do login: tudo o que você lista ou cria pertence à organização do token. Um usuário da organização A não consegue ver nem usar nada da organização B.
+A API **nunca** confia em uma organização enviada pelo cliente depois do login: tudo o que você lista ou cria pertence à organização do usuário logado. Um usuário da organização A não consegue ver nem usar nada da organização B.
 
 ### Status do agendamento
 
@@ -155,7 +163,7 @@ Envie o `access` no cabeçalho `Authorization`:
 const resposta = await fetch(`${API}/auth/eu/`, {
   headers: { Authorization: `Bearer ${access}` },
 });
-const eu = await resposta.json(); // { id, nome, email, papel, organizacao }
+const eu = await resposta.json(); // { id, nome, email, foto, grupos, permissoes, organizacao }
 ```
 
 ```js
@@ -290,7 +298,7 @@ if (resposta.ok) {
 - As listas são paginadas em 20 itens: `{"count", "next", "previous", "results"}`. Use `?page=2`;
 - **400**: erro de validação, ex.: `{"inicio": ["O profissional já tem um agendamento neste horário."]}`;
 - **401**: token ausente, inválido ou expirado;
-- **403**: seu papel não permite a ação;
+- **403**: você não tem permissão para a ação;
 - **404**: o objeto não existe na sua organização;
 - **429**: muitas requisições em pouco tempo.
 

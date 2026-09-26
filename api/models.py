@@ -7,20 +7,11 @@ from django.db import models
 from django.utils import timezone
 
 
-class User(AbstractUser):
-    foto = models.ImageField(upload_to="usuarios/", blank=True)
-
-
 class Organizacao(models.Model):
     nome = models.CharField(max_length=100)
     slug = models.SlugField(unique=True)
     descricao = models.TextField(blank=True)
     logo = models.ImageField(upload_to="organizacoes/", blank=True)
-    dono = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="organizacoes_proprias",
-    )
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
@@ -33,46 +24,23 @@ class Organizacao(models.Model):
         return self.nome
 
 
-class Vinculo(models.Model):
-    DONO = "dono"
-    EQUIPE = "equipe"
-    CLIENTE = "cliente"
-    PAPEIS = {
-        DONO: "Dono",
-        EQUIPE: "Equipe",
-        CLIENTE: "Cliente",
-    }
-
-    usuario = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="vinculos",
-    )
+class User(AbstractUser):
     organizacao = models.ForeignKey(
         Organizacao,
         on_delete=models.CASCADE,
-        related_name="vinculos",
+        null=True,
+        blank=True,
+        related_name="usuarios",
     )
-    papel = models.CharField(max_length=10, choices=PAPEIS, default=CLIENTE)
-    criado_em = models.DateTimeField(auto_now_add=True)
-    atualizado_em = models.DateTimeField(auto_now=True)
+    foto = models.ImageField(upload_to="usuarios/", blank=True)
 
     class Meta:
-        verbose_name = "vínculo"
-        ordering = ["organizacao", "usuario"]
         constraints = [
             models.UniqueConstraint(
-                fields=["usuario", "organizacao"],
-                name="vinculo_unico_por_organizacao",
+                fields=["organizacao", "email"],
+                name="email_unico_por_organizacao",
             )
         ]
-
-    def __str__(self):
-        return f"{self.usuario} - {self.organizacao} ({self.papel})"
-
-    @property
-    def pode_gerenciar(self):
-        return self.papel in [self.DONO, self.EQUIPE]
 
 
 class Profissional(models.Model):
@@ -186,6 +154,9 @@ class Atendido(models.Model):
 
     class Meta:
         ordering = ["nome"]
+        permissions = [
+            ("ver_todos_atendidos", "Pode ver os atendidos de todos os clientes"),
+        ]
 
     def __str__(self):
         return f"{self.nome} ({self.tipo})"
@@ -276,6 +247,12 @@ class Agendamento(models.Model):
 
     class Meta:
         ordering = ["inicio"]
+        permissions = [
+            ("ver_todos_agendamentos", "Pode ver os agendamentos de todos os clientes"),
+            ("confirmar_agendamento", "Pode confirmar agendamentos"),
+            ("concluir_agendamento", "Pode concluir agendamentos"),
+            ("cancelar_agendamento", "Pode cancelar agendamentos"),
+        ]
 
     def __str__(self):
         return f"{self.servico} com {self.profissional} em {self.inicio:%d/%m/%Y %H:%M}"

@@ -1,20 +1,37 @@
 [
 {
+  "model": "api.organizacao",
+  "pk": 1,
+  "fields": {
+    "nome": "Organização Exemplo",
+    "slug": "exemplo",
+    "descricao": "Organização de exemplo para testar a API.",
+    "logo": "",
+    "criado_em": "2026-09-25T04:28:48.262Z",
+    "atualizado_em": "2026-09-25T04:28:48.262Z"
+  }
+},
+{
   "model": "api.user",
   "pk": 2,
   "fields": {
     "password": "pbkdf2_sha256$1000000$M2kIqDmZ7rbFQND5P4XlJ7$F9Kz2weZy0WDigBK5/S9p6cOV6jwsag3MNRvv/T/OkQ=",
     "last_login": null,
     "is_superuser": false,
-    "username": "dono@exemplo.com",
+    "username": "exemplo:dono@exemplo.com",
     "first_name": "Dona Exemplo",
     "last_name": "",
     "email": "dono@exemplo.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2026-09-25T04:28:47.913Z",
+    "organizacao": 1,
     "foto": "",
-    "groups": [],
+    "groups": [
+      [
+        "Dono"
+      ]
+    ],
     "user_permissions": []
   }
 },
@@ -25,15 +42,20 @@
     "password": "pbkdf2_sha256$1000000$M28mc7BtVFnY7TfosmBXKw$O7EKLwfEbOwXt9On//N9zYMDwG8sLxhB3dzqW9yjfuo=",
     "last_login": null,
     "is_superuser": false,
-    "username": "equipe@exemplo.com",
+    "username": "exemplo:equipe@exemplo.com",
     "first_name": "Equipe Exemplo",
     "last_name": "",
     "email": "equipe@exemplo.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2026-09-25T04:28:48.026Z",
+    "organizacao": 1,
     "foto": "",
-    "groups": [],
+    "groups": [
+      [
+        "Equipe"
+      ]
+    ],
     "user_permissions": []
   }
 },
@@ -44,62 +66,21 @@
     "password": "pbkdf2_sha256$1000000$uUWXWWP5rLXvALmrGSrQjL$69dMuDOrj7yyHdOK2Z3+cPnS1GQnl5PcDWIAjERVQPg=",
     "last_login": null,
     "is_superuser": false,
-    "username": "cliente@exemplo.com",
+    "username": "exemplo:cliente@exemplo.com",
     "first_name": "Cliente Exemplo",
     "last_name": "",
     "email": "cliente@exemplo.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2026-09-25T04:28:48.147Z",
+    "organizacao": 1,
     "foto": "",
-    "groups": [],
+    "groups": [
+      [
+        "Cliente"
+      ]
+    ],
     "user_permissions": []
-  }
-},
-{
-  "model": "api.organizacao",
-  "pk": 1,
-  "fields": {
-    "nome": "Organização Exemplo",
-    "slug": "exemplo",
-    "descricao": "Organização de exemplo para testar a API.",
-    "logo": "",
-    "dono": 2,
-    "criado_em": "2026-09-25T04:28:48.262Z",
-    "atualizado_em": "2026-09-25T04:28:48.262Z"
-  }
-},
-{
-  "model": "api.vinculo",
-  "pk": 1,
-  "fields": {
-    "usuario": 2,
-    "organizacao": 1,
-    "papel": "dono",
-    "criado_em": "2026-09-25T04:28:48.266Z",
-    "atualizado_em": "2026-09-25T04:28:48.266Z"
-  }
-},
-{
-  "model": "api.vinculo",
-  "pk": 2,
-  "fields": {
-    "usuario": 3,
-    "organizacao": 1,
-    "papel": "equipe",
-    "criado_em": "2026-09-25T04:28:48.269Z",
-    "atualizado_em": "2026-09-25T04:28:48.269Z"
-  }
-},
-{
-  "model": "api.vinculo",
-  "pk": 3,
-  "fields": {
-    "usuario": 4,
-    "organizacao": 1,
-    "papel": "cliente",
-    "criado_em": "2026-09-25T04:28:48.271Z",
-    "atualizado_em": "2026-09-25T04:28:48.271Z"
   }
 },
 {
@@ -121,7 +102,9 @@
   "pk": 2,
   "fields": {
     "organizacao": 1,
-    "usuario": 3,
+    "usuario": [
+      "exemplo:equipe@exemplo.com"
+    ],
     "nome": "Bruno Lima",
     "bio": "Especialista em atendimentos longos.",
     "foto": "",
@@ -207,7 +190,9 @@
   "pk": 1,
   "fields": {
     "organizacao": 1,
-    "dono": 4,
+    "dono": [
+      "exemplo:cliente@exemplo.com"
+    ],
     "tipo": "pet",
     "nome": "Rex",
     "atributos": {
@@ -586,7 +571,9 @@
     "organizacao": 1,
     "servico": 1,
     "profissional": 1,
-    "cliente": 4,
+    "cliente": [
+      "exemplo:cliente@exemplo.com"
+    ],
     "atendido": null,
     "inicio": "2026-09-21T12:00:00Z",
     "fim": "2026-09-21T12:30:00Z",
@@ -603,7 +590,9 @@
     "organizacao": 1,
     "servico": 2,
     "profissional": 2,
-    "cliente": 4,
+    "cliente": [
+      "exemplo:cliente@exemplo.com"
+    ],
     "atendido": null,
     "inicio": "2026-09-23T17:00:00Z",
     "fim": "2026-09-23T18:00:00Z",
@@ -620,7 +609,9 @@
     "organizacao": 1,
     "servico": 1,
     "profissional": 1,
-    "cliente": 4,
+    "cliente": [
+      "exemplo:cliente@exemplo.com"
+    ],
     "atendido": 1,
     "inicio": "2026-10-05T12:00:00Z",
     "fim": "2026-10-05T12:30:00Z",
@@ -637,7 +628,9 @@
     "organizacao": 1,
     "servico": 2,
     "profissional": 2,
-    "cliente": 4,
+    "cliente": [
+      "exemplo:cliente@exemplo.com"
+    ],
     "atendido": null,
     "inicio": "2026-10-05T13:00:00Z",
     "fim": "2026-10-05T14:00:00Z",
@@ -654,7 +647,9 @@
     "organizacao": 1,
     "servico": 3,
     "profissional": 3,
-    "cliente": 4,
+    "cliente": [
+      "exemplo:cliente@exemplo.com"
+    ],
     "atendido": null,
     "inicio": "2026-10-06T18:00:00Z",
     "fim": "2026-10-06T18:20:00Z",

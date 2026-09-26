@@ -4,7 +4,7 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, DjangoModelPermissions, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
@@ -15,17 +15,9 @@ from .models import (
     Atendido,
     Avaliacao,
     Disponibilidade,
+    Organizacao,
     Profissional,
     Servico,
-    Vinculo,
-)
-from .permissions import (
-    ClienteOuSomenteLeitura,
-    DonoOuEquipe,
-    DonoOuEquipeOuSomenteLeitura,
-    DonoOuSomenteLeitura,
-    MembroDaOrganizacao,
-    get_vinculo,
 )
 from .serializers import (
     AgendamentoSerializer,
@@ -46,7 +38,11 @@ from .serializers import (
 
 @extend_schema(
     summary="Cadastrar cliente",
-    description="Cria um usuário e o vincula como **cliente** à organização informada (pelo slug).",
+    description=(
+        "Cria um usuário **cliente** na organização informada (pelo slug).\n\n"
+        "Cada organização tem seus próprios usuários: o mesmo e-mail pode ser cadastrado "
+        "em outras organizações, com outra senha."
+    ),
     responses={201: CadastroSerializer, 400: OpenApiResponse(description="Dados inválidos.")},
 )
 class CadastroView(generics.CreateAPIView):
@@ -60,13 +56,12 @@ class CadastroView(generics.CreateAPIView):
 @extend_schema(
     summary="Login",
     description=(
-        "Autentica o usuário **em uma organização** e retorna os tokens JWT.\n\n"
-        "O token `access` carrega o `organizacao_id`: todas as requisições feitas com ele "
-        "acontecem dentro dessa organização. Falha se o usuário não tiver vínculo com ela."
+        "Autentica o usuário **da organização informada** e retorna os tokens JWT.\n\n"
+        "Todas as requisições feitas com o token acontecem dentro dessa organização."
     ),
     responses={
         200: TokensSerializer,
-        400: OpenApiResponse(description="E-mail/senha inválidos ou sem vínculo com a organização."),
+        400: OpenApiResponse(description="Organização, e-mail ou senha inválidos."),
     },
 )
 class LoginView(generics.GenericAPIView):
@@ -84,7 +79,7 @@ class LoginView(generics.GenericAPIView):
 
 @extend_schema(
     summary="Renovar token",
-    description="Recebe o token `refresh` e retorna um novo `access` (da mesma organização).",
+    description="Recebe o token `refresh` e retorna um novo `access`.",
 )
 class RenovarView(TokenRefreshView):
     pass
@@ -93,7 +88,11 @@ class RenovarView(TokenRefreshView):
 @extend_schema_view(
     get=extend_schema(
         summary="Usuário logado",
-        description="Dados do usuário logado, seu papel e a organização do token.",
+        description=(
+            "Dados do usuário logado, sua organização, seus grupos e suas permissões.\n\n"
+            "Use `permissoes` para mostrar ou esconder ações no app, ex.: o botão "
+            "\"Confirmar\" só para quem tem `api.confirmar_agendamento`."
+        ),
     ),
     patch=extend_schema(
         summary="Editar meu perfil",
@@ -112,16 +111,17 @@ class EuView(generics.RetrieveUpdateAPIView):
 
 
 @extend_schema_view(
-    get=extend_schema(summary="Ver a organização", description="Dados públicos da organização do token."),
+    get=extend_schema(summary="Ver a organização", description="Dados públicos da organização do usuário logado."),
     patch=extend_schema(summary="Editar a organização", description="Apenas o **dono**."),
 )
 class OrganizacaoView(generics.RetrieveUpdateAPIView):
+    queryset = Organizacao.objects.all()
     serializer_class = OrganizacaoSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuSomenteLeitura]
+    permission_classes = [DjangoModelPermissions]
     http_method_names = ["get", "patch", "head", "options"]
 
     def get_object(self):
-        return get_vinculo(self.request).organizacao
+        return self.request.user.organizacao
 
 
 @extend_schema_view(
@@ -146,19 +146,19 @@ class OrganizacaoView(generics.RetrieveUpdateAPIView):
 class ProfissionalViewSet(viewsets.ModelViewSet):
     queryset = Profissional.objects.all()
     serializer_class = ProfissionalSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
+    permission_classes = [DjangoModelPermissions]
     filterset_fields = ["ativo", "servicos"]
 
     def get_queryset(self):
         profissionais = Profissional.objects.filter(
-            organizacao_id=self.request.auth["organizacao_id"]
+            organizacao_id=self.request.user.organizacao_id
         )
-        if not get_vinculo(self.request).pode_gerenciar:
+        if not self.request.user.has_perm("api.change_profissional"):
             profissionais = profissionais.filter(ativo=True)
         return profissionais.prefetch_related("servicos")
 
     def perform_create(self, serializer):
-        serializer.save(organizacao_id=self.request.auth["organizacao_id"])
+        serializer.save(organizacao_id=self.request.user.organizacao_id)
 
     def perform_destroy(self, instance):
         try:
@@ -186,17 +186,17 @@ class ProfissionalViewSet(viewsets.ModelViewSet):
 class ServicoViewSet(viewsets.ModelViewSet):
     queryset = Servico.objects.all()
     serializer_class = ServicoSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
+    permission_classes = [DjangoModelPermissions]
     filterset_fields = ["ativo", "profissionais"]
 
     def get_queryset(self):
-        servicos = Servico.objects.filter(organizacao_id=self.request.auth["organizacao_id"])
-        if not get_vinculo(self.request).pode_gerenciar:
+        servicos = Servico.objects.filter(organizacao_id=self.request.user.organizacao_id)
+        if not self.request.user.has_perm("api.change_servico"):
             servicos = servicos.filter(ativo=True)
         return servicos.prefetch_related("profissionais")
 
     def perform_create(self, serializer):
-        serializer.save(organizacao_id=self.request.auth["organizacao_id"])
+        serializer.save(organizacao_id=self.request.user.organizacao_id)
 
     def perform_destroy(self, instance):
         try:
@@ -221,14 +221,14 @@ class ServicoViewSet(viewsets.ModelViewSet):
 class DisponibilidadeViewSet(viewsets.ModelViewSet):
     queryset = Disponibilidade.objects.all()
     serializer_class = DisponibilidadeSerializer
-    permission_classes = [MembroDaOrganizacao, DonoOuEquipeOuSomenteLeitura]
+    permission_classes = [DjangoModelPermissions]
     filterset_fields = ["profissional", "dia_semana"]
 
     def get_queryset(self):
         disponibilidades = Disponibilidade.objects.filter(
-            profissional__organizacao_id=self.request.auth["organizacao_id"]
+            profissional__organizacao_id=self.request.user.organizacao_id
         )
-        if not get_vinculo(self.request).pode_gerenciar:
+        if not self.request.user.has_perm("api.change_disponibilidade"):
             disponibilidades = disponibilidades.filter(profissional__ativo=True)
         return disponibilidades
 
@@ -249,17 +249,17 @@ class DisponibilidadeViewSet(viewsets.ModelViewSet):
 class AtendidoViewSet(viewsets.ModelViewSet):
     queryset = Atendido.objects.all()
     serializer_class = AtendidoSerializer
-    permission_classes = [MembroDaOrganizacao, ClienteOuSomenteLeitura]
+    permission_classes = [DjangoModelPermissions]
     filterset_fields = ["tipo"]
 
     def get_queryset(self):
-        atendidos = Atendido.objects.filter(organizacao_id=self.request.auth["organizacao_id"])
-        if get_vinculo(self.request).papel == Vinculo.CLIENTE:
+        atendidos = Atendido.objects.filter(organizacao_id=self.request.user.organizacao_id)
+        if not self.request.user.has_perm("api.ver_todos_atendidos"):
             atendidos = atendidos.filter(dono=self.request.user)
         return atendidos
 
     def perform_create(self, serializer):
-        serializer.save(organizacao_id=self.request.auth["organizacao_id"], dono=self.request.user)
+        serializer.save(organizacao_id=self.request.user.organizacao_id, dono=self.request.user)
 
 
 class AgendamentoFilter(django_filters.FilterSet):
@@ -298,23 +298,25 @@ class AgendamentoFilter(django_filters.FilterSet):
 class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
     queryset = Agendamento.objects.all()
     serializer_class = AgendamentoSerializer
-    permission_classes = [MembroDaOrganizacao, ClienteOuSomenteLeitura]
+    permission_classes = [DjangoModelPermissions]
     filterset_class = AgendamentoFilter
 
     def get_queryset(self):
         agendamentos = Agendamento.objects.filter(
-            organizacao_id=self.request.auth["organizacao_id"]
+            organizacao_id=self.request.user.organizacao_id
         )
-        if get_vinculo(self.request).papel == Vinculo.CLIENTE:
+        if not self.request.user.has_perm("api.ver_todos_agendamentos"):
             agendamentos = agendamentos.filter(cliente=self.request.user)
         return agendamentos.select_related("servico", "profissional", "cliente", "atendido")
 
     def perform_create(self, serializer):
         serializer.save(
-            organizacao_id=self.request.auth["organizacao_id"], cliente=self.request.user
+            organizacao_id=self.request.user.organizacao_id, cliente=self.request.user
         )
 
-    def mudar_status(self, novo_status):
+    def mudar_status(self, novo_status, permissao):
+        if not self.request.user.has_perm(permissao):
+            self.permission_denied(self.request)
         agendamento = self.get_object()
         if not agendamento.pode_mudar_para(novo_status):
             return Response(
@@ -331,9 +333,9 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
         request=None,
         responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
     )
-    @action(detail=True, methods=["post"], permission_classes=[MembroDaOrganizacao, DonoOuEquipe])
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def confirmar(self, request, pk=None):
-        return self.mudar_status(Agendamento.CONFIRMADO)
+        return self.mudar_status(Agendamento.CONFIRMADO, "api.confirmar_agendamento")
 
     @extend_schema(
         summary="Concluir agendamento",
@@ -341,9 +343,9 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
         request=None,
         responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
     )
-    @action(detail=True, methods=["post"], permission_classes=[MembroDaOrganizacao, DonoOuEquipe])
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def concluir(self, request, pk=None):
-        return self.mudar_status(Agendamento.CONCLUIDO)
+        return self.mudar_status(Agendamento.CONCLUIDO, "api.concluir_agendamento")
 
     @extend_schema(
         summary="Cancelar agendamento",
@@ -354,9 +356,9 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
         request=None,
         responses={200: AgendamentoSerializer, 400: OpenApiResponse(description="Transição de status inválida.")},
     )
-    @action(detail=True, methods=["post"], permission_classes=[MembroDaOrganizacao])
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def cancelar(self, request, pk=None):
-        return self.mudar_status(Agendamento.CANCELADO)
+        return self.mudar_status(Agendamento.CANCELADO, "api.cancelar_agendamento")
 
 
 @extend_schema(
@@ -378,7 +380,7 @@ class HorariosLivresView(APIView):
         dados = parametros.validated_data
 
         servico = Servico.objects.filter(
-            organizacao_id=request.auth["organizacao_id"], ativo=True, id=dados["servico"]
+            organizacao_id=request.user.organizacao_id, ativo=True, id=dados["servico"]
         ).first()
         if servico is None:
             raise ValidationError({"servico": "Serviço não encontrado."})
@@ -419,10 +421,10 @@ class AvaliacaoFilter(django_filters.FilterSet):
 class AvaliacaoViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     queryset = Avaliacao.objects.all()
     serializer_class = AvaliacaoSerializer
-    permission_classes = [MembroDaOrganizacao, ClienteOuSomenteLeitura]
+    permission_classes = [DjangoModelPermissions]
     filterset_class = AvaliacaoFilter
 
     def get_queryset(self):
         return Avaliacao.objects.filter(
-            agendamento__organizacao_id=self.request.auth["organizacao_id"]
+            agendamento__organizacao_id=self.request.user.organizacao_id
         ).select_related("agendamento__cliente")

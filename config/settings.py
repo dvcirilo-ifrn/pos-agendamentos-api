@@ -143,7 +143,7 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "api.permissions.MembroDaOrganizacao",
+        "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
@@ -183,7 +183,7 @@ Cada equipe usa a sua organização para construir um app diferente
 ## Como usar
 
 1. **Cadastro**: `POST /api/auth/cadastro/` informando o `slug` da organização.
-   O usuário é criado com o papel **cliente** naquela organização.
+   O usuário é criado no grupo **Cliente** daquela organização.
 2. **Login**: `POST /api/auth/login/` com `organizacao`, `email` e `senha`.
    A resposta traz dois tokens: `access` e `refresh`.
 3. **Requisições autenticadas**: envie o cabeçalho
@@ -191,17 +191,23 @@ Cada equipe usa a sua organização para construir um app diferente
    **Authorize** e cole apenas o token.
 4. **Token expirado**: `POST /api/auth/renovar/` com o token `refresh`.
 
-A organização de cada requisição vem **do token**, nunca de parâmetros
-enviados pelo cliente. Tudo o que você lista ou cria pertence à
-organização em que você fez login.
+Cada organização tem seus próprios usuários: o mesmo e-mail pode existir
+em organizações diferentes, com senhas diferentes. A organização de cada
+requisição é a do usuário logado, nunca um parâmetro enviado pelo cliente.
 
-## Papéis
+## Grupos e permissões
 
-| Papel | Pode |
+As permissões usam os grupos e permissões padrão do Django. Cada usuário
+está em um grupo:
+
+| Grupo | Pode |
 |-------|------|
-| `dono` | tudo o que a equipe pode, e também editar os dados da organização |
-| `equipe` | gerenciar profissionais, serviços e disponibilidades; confirmar, concluir e cancelar agendamentos |
-| `cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+| `Dono` | tudo o que a Equipe pode, e também editar os dados da organização |
+| `Equipe` | gerenciar profissionais, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
+| `Cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+
+`GET /api/auth/eu/` retorna os `grupos` e as `permissoes` do usuário
+(ex.: `api.confirmar_agendamento`), para o app mostrar só as ações permitidas.
 
 ## Imagens
 
@@ -220,7 +226,7 @@ A resposta tem o formato `{"count", "next", "previous", "results"}`.
 
 - **400**: erro de validação, no formato `{"campo": ["mensagem"]}`.
 - **401**: token ausente, inválido ou expirado.
-- **403**: seu papel não permite essa ação.
+- **403**: você não tem permissão para essa ação.
 - **404**: o objeto não existe **na sua organização**.
 - **429**: muitas requisições; aguarde e tente de novo.
 """,

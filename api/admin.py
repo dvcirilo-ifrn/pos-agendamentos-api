@@ -10,33 +10,26 @@ from .models import (
     Profissional,
     Servico,
     User,
-    Vinculo,
 )
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    fieldsets = BaseUserAdmin.fieldsets + (("Foto", {"fields": ["foto"]}),)
-
-
-class VinculoInline(admin.TabularInline):
-    model = Vinculo
-    extra = 1
+    list_display = ["username", "email", "first_name", "organizacao", "is_staff"]
+    list_filter = ["organizacao", "groups", "is_staff", "is_active"]
+    fieldsets = BaseUserAdmin.fieldsets + (
+        ("Organização", {"fields": ["organizacao", "foto"]}),
+    )
+    add_fieldsets = BaseUserAdmin.add_fieldsets + (
+        ("Organização", {"fields": ["organizacao", "groups", "email", "first_name"]}),
+    )
 
 
 @admin.register(Organizacao)
 class OrganizacaoAdmin(admin.ModelAdmin):
-    list_display = ["nome", "slug", "dono"]
+    list_display = ["nome", "slug"]
     search_fields = ["nome", "slug"]
     prepopulated_fields = {"slug": ["nome"]}
-    inlines = [VinculoInline]
-
-
-@admin.register(Vinculo)
-class VinculoAdmin(admin.ModelAdmin):
-    list_display = ["usuario", "organizacao", "papel"]
-    list_filter = ["organizacao", "papel"]
-    search_fields = ["usuario__email", "usuario__username"]
 
 
 @admin.register(Profissional)
