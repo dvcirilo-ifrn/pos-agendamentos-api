@@ -16,4 +16,5 @@ dependencies = [
 prod = [
     "gunicorn>=26.2.0",
     "psycopg[c]>=3.3.6",
+    "redis>=8.1.0",
 ]

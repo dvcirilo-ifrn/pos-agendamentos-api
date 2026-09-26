@@ -20,7 +20,8 @@ chmod 770 /run/sockets
 
 echo "Starting Gunicorn..."
 exec gunicorn --bind unix:/run/sockets/agendamentos.sock \
-	--workers 3 \
+	--workers 5 \
+	--preload \
 	--timeout 60 \
 	--access-logfile - \
 	--error-logfile - \

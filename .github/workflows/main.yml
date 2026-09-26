@@ -3,40 +3,25 @@ name: Deploy Django
 on:
   push:
     branches:
-      - dev
-  pull_request:
-    branches:
       - main
-    types:
-      - closed
 
 jobs:
   check-secrets:
     runs-on: ubuntu-latest
     outputs:
-      has_dev_key: ${{ steps.check.outputs.has_dev_key }}
-      has_prod_key: ${{ steps.check.outputs.has_prod_key }}
+      has_key: ${{ steps.check.outputs.has_key }}
     steps:
       - id: check
         env:
-          DEV_KEY: ${{ secrets.SSH_PRIVATE_KEY_DEV }}
-          PROD_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          if [ -n "$DEV_KEY" ]; then
-            echo "has_dev_key=true" >> $GITHUB_OUTPUT
+          if [ -n "$KEY" ]; then
+            echo "has_key=true" >> $GITHUB_OUTPUT
           else
-            echo "has_dev_key=false" >> $GITHUB_OUTPUT
-          fi
-          if [ -n "$PROD_KEY" ]; then
-            echo "has_prod_key=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_prod_key=false" >> $GITHUB_OUTPUT
+            echo "has_key=false" >> $GITHUB_OUTPUT
           fi
 
   build:
-    if: |
-      (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -47,15 +32,6 @@ jobs:
 
       - name: Set lowercase image name
         run: echo "IMAGE_NAME=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
-
-      - name: Determine image tag
-        id: tag
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "tag=latest" >> $GITHUB_OUTPUT
-          else
-            echo "tag=dev" >> $GITHUB_OUTPUT
-          fi
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -75,48 +51,14 @@ jobs:
           build-args: |
             GIT_SHA=${{ github.sha }}
           tags: |
-            ${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.tag }}
+            ${{ env.IMAGE_NAME }}:latest
             ${{ env.IMAGE_NAME }}:${{ github.sha }}
           cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
           cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
 
-  deploy_dev:
+  deploy:
     needs: [check-secrets, build]
-    if: |
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/dev' &&
-      needs.check-secrets.outputs.has_dev_key == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Setup SSH
-        uses: webfactory/ssh-agent@v0.10.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY_DEV }}
-      - name: Add server to known_hosts
-        run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan -H ${{ secrets.SERVER_DEV }} >> ~/.ssh/known_hosts
-      - name: Sync compose.yaml to server
-        run: |
-          rsync -az compose.yaml \
-            ${{ secrets.SERVER_USER_DEV }}@${{ secrets.SERVER_DEV }}:${{ secrets.LOCATION_DEV }}/compose.yaml
-      - name: Pull image and restart Docker Compose
-        run: |
-          ssh ${{ secrets.SERVER_USER_DEV }}@${{ secrets.SERVER_DEV }} << 'EOF'
-          cd ${{ secrets.LOCATION_DEV }}
-          export IMAGE_TAG=dev
-          docker compose -f compose.yaml pull
-          docker compose -f compose.yaml up -d
-          EOF
-
-  deploy_prod:
-    needs: [check-secrets, build]
-    if: |
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.merged == true &&
-      needs.check-secrets.outputs.has_prod_key == 'true'
+    if: needs.check-secrets.outputs.has_key == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -137,7 +79,6 @@ jobs:
         run: |
           ssh ${{ secrets.SERVER_USER }}@${{ secrets.SERVER }} << 'EOF'
           cd ${{ secrets.LOCATION }}
-          export IMAGE_TAG=latest
           docker compose -f compose.yaml pull
           docker compose -f compose.yaml up -d
           EOF

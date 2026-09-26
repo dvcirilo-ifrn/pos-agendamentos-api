@@ -4,17 +4,18 @@ API de exemplo para a disciplina de POS do IFRN-SPP.
 
 Uma única API genérica de agendamentos, usada por várias equipes ao mesmo tempo. Cada equipe recebe uma **organização** e constrói o seu app (React ou React Native) para um tipo de negócio diferente: barbearia, clínica veterinária, consultório, academia, oficina...
 
-A API não sabe qual é o tipo de negócio. Quem dá o "sabor" é o app de cada equipe, usando os mesmos conceitos:
+## Ideias de clientes
 
-| Conceito | Exemplo na barbearia | Exemplo na clínica veterinária |
-|----------|----------------------|--------------------------------|
-| Organização | Barbearia do Zé | Clínica Pet Feliz |
-| Profissional | Barbeiro | Veterinária |
-| Serviço | Corte de cabelo (30 min) | Consulta (45 min) |
-| Disponibilidade | Seg a sex, 08:00–12:00 | Ter e qui, 13:00–18:00 |
-| Atendido | (não usa) | O pet: `{"tipo": "pet", "nome": "Rex"}` |
-| Agendamento | Corte na sexta às 10:00 | Consulta do Rex na terça às 14:00 |
-| Avaliação | Nota 5 para o corte | Nota 4 para a consulta |
+- Barbearia: agendamento de cortes e barba com o barbeiro preferido.
+- Clínica Veterinária: consultas e vacinas para os pets cadastrados pelo tutor.
+- Consultório Médico: marcação de consultas com clínicos e especialistas.
+- Psicologia: agendamento de sessões de terapia com o psicólogo.
+- Oficina Mecânica: revisões e reparos agendados para o veículo do cliente.
+- Salão de Beleza: horários para cabelo, manicure e maquiagem.
+- Estúdio de Tatuagem: sessões com o tatuador escolhido.
+- Personal Trainer: treinos individuais marcados com o profissional.
+- Aulas Particulares: aulas de reforço para os filhos com professores.
+- Clínica Odontológica: consultas e limpezas com o dentista.
 
 ## Documentação
 
@@ -281,7 +282,7 @@ O deploy usa Docker:
 
 - `Dockerfile` e `entrypoint.sh`: imagem com Gunicorn, que aplica as migrações e o `collectstatic` ao iniciar;
 - `compose.yaml`: serviços `db` (PostgreSQL) e `web` (a API). O Gunicorn escuta em um *socket* (`SOCKET_DIR/agendamentos.sock`) para ser usado por um proxy reverso (ex.: nginx);
-- `.github/workflows/main.yml`: a cada *push* no *branch* `dev` e a cada PR aceito no `main`, gera a imagem no GitHub Container Registry e faz o deploy por SSH, se os *secrets* do servidor estiverem configurados.
+- `.github/workflows/main.yml`: a cada *push* no *branch* `main`, gera a imagem no GitHub Container Registry e faz o deploy por SSH, se os *secrets* do servidor estiverem configurados.
 
 No servidor, crie o `.env` a partir do `.env.example` com `DEBUG=False` e rode:
 

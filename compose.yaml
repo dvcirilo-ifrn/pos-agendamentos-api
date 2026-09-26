@@ -9,8 +9,12 @@ services:
       - POSTGRES_PASSWORD=${DB_PASSWORD}
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
   web:
-    image: ghcr.io/dvcirilo-ifrn/pos-agendamentos-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/dvcirilo-ifrn/pos-agendamentos-api:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -19,10 +23,9 @@ services:
       - ${SOCKET_DIR}:/run/sockets
     env_file:
       - .env
-    environment:
-      - IMAGE_TAG=${IMAGE_TAG:-latest}
     depends_on:
       - db
+      - redis
     restart: unless-stopped
 
 volumes:
