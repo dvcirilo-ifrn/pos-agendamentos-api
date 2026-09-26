@@ -55,52 +55,260 @@ O app mostra "Profissional" onde a API diz "recurso".
 - **Vagas:** cada profissional atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
 - **Um de cada vez:** o cliente não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
 - **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
-- **Cada profissional faz só alguns serviços:** ao cadastrar os serviços, o administrador escolhe quem realiza cada um (ex.: a manicure não faz corte). A tela "Com quem?" mostra apenas quem realiza o serviço escolhido.
+- **Cada profissional faz só alguns serviços:** ao cadastrar os serviços, o administrador escolhe quem realiza cada um (ex.: a manicure não faz corte). A tela C3 (Escolher profissional) mostra apenas quem realiza o serviço escolhido.
 
 ## 5. Telas
 
-### Todos os perfis
+Telas identificadas por perfil: **E** (todos), **C** (cliente) e **A** (administrador).
 
-| Tela | Endpoints |
-|------|-----------|
-| Cadastro | `POST /auth/cadastro/` com `organizacao: "salao-de-beleza"` |
-| Login | `POST /auth/login/`; guarda `access` e `refresh` |
-| Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
-| Profissionais | `GET /recursos/` (foto, bio, serviços) |
-| Avaliações de uma profissional | `GET /avaliacoes/?recurso=<id>` (paginado) |
+### Navegação
 
-### Cliente
+- **Antes do login:** E1 → E3 ou E2;
+- **Cliente:** abas Início (C1), Agendar (C2), Meus horários (C7), Profissionais (C10), Perfil (E4);
+- **Administrador:** abas Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), profissionais (A5) e serviços (A8), Avaliações (A10), Perfil (E4).
 
-| Tela | Endpoints |
-|------|-----------|
-| Agendar | ver o fluxo de agendamento |
-| Próximos | `GET /agendamentos/?data_inicio=<hoje>` |
-| Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
-| Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
+Depois do login, o app escolhe a navegação pelas `permissoes` de `GET /auth/eu/`: quem tem `api.change_organizacao` vê a navegação do administrador.
 
-### Administrador
+### Resumo
 
-| Tela | Endpoints |
-|------|-----------|
-| A confirmar | `GET /agendamentos/?status=solicitado` |
-| Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por profissional (`recurso`) |
-| Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
-| Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Profissionais (criar, editar, capacidade, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
-| Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
+| ID | Tela | Perfil |
+|----|------|--------|
+| E1 | Entrada | Todos |
+| E2 | Cadastro | Todos |
+| E3 | Login | Todos |
+| E4 | Meu perfil | Todos |
+| C1 | Início | Cliente |
+| C2 | Escolher serviço | Cliente |
+| C3 | Escolher profissional | Cliente |
+| C4 | Escolher data e horário | Cliente |
+| C5 | Confirmar agendamento | Cliente |
+| C6 | Agendamento enviado | Cliente |
+| C7 | Meus horários | Cliente |
+| C8 | Detalhe do horário | Cliente |
+| C9 | Avaliar | Cliente |
+| C10 | Profissionais | Cliente |
+| C11 | Perfil da profissional | Cliente |
+| A1 | Agenda do dia | Administrador |
+| A2 | A confirmar | Administrador |
+| A3 | Detalhe do horário (administrador) | Administrador |
+| A4 | Dados do negócio | Administrador |
+| A5 | Profissionais (administrador) | Administrador |
+| A6 | Nova / editar profissional | Administrador |
+| A7 | Horários da profissional | Administrador |
+| A8 | Serviços (administrador) | Administrador |
+| A9 | Novo / editar serviço | Administrador |
+| A10 | Avaliações | Administrador |
+
+Em todas as telas com dados da API: indicador de carregamento enquanto a requisição não termina, e mensagem de erro com "Tentar de novo" se ela falhar.
+
+### E1. Entrada
+
+- **Objetivo:** Primeira tela do app, com a marca do negócio.
+- **Mostra:** logo e nome do negócio (guardados no app, porque ainda não há login)
+- **Endpoints:** nenhum
+- **Ações:** "Entrar" (vai para o login) e "Criar conta" (vai para o cadastro)
+- **Estados:** se já houver tokens guardados, pula direto para o início do perfil
+
+### E2. Cadastro
+
+- **Objetivo:** Criar a conta de cliente.
+- **Mostra:** formulário com nome, e-mail e senha
+- **Endpoints:** `POST /auth/cadastro/` com `organizacao: "salao-de-beleza"` (fixo no app); em seguida `POST /auth/login/` para entrar automaticamente
+- **Ações:** "Criar conta"
+- **Estados:** **400**: mensagens por campo (ex.: e-mail já cadastrado, senha fraca); **429**: aguardar
+
+### E3. Login
+
+- **Objetivo:** Entrar no app.
+- **Mostra:** formulário com e-mail e senha
+- **Endpoints:** `POST /auth/login/` com `organizacao: "salao-de-beleza"`; guarda `access` e `refresh`; depois `GET /auth/eu/` para saber as `permissoes` e escolher a navegação
+- **Ações:** "Entrar"; link para o cadastro
+- **Estados:** **400**: "Organização, e-mail ou senha inválidos"; **429**: aguardar
+
+### E4. Meu perfil
+
+- **Objetivo:** Ver e editar os próprios dados e sair.
+- **Mostra:** foto, nome, e-mail e o nome do negócio
+- **Endpoints:** `GET /auth/eu/`; `PATCH /auth/eu/` com `nome` e `foto` (multipart)
+- **Ações:** editar nome, trocar ou remover a foto, "Sair" (apaga os tokens e volta para a entrada)
+- **Estados:** **400** na foto: arquivo que não é imagem
+
+### C1. Início
+
+- **Objetivo:** Resumo para o cliente.
+- **Mostra:** logo e nome do negócio; um próximo horário (se houver); atalho para agendar
+- **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro que não estiver cancelado)
+- **Ações:** "Agendar"; tocar no horário abre o detalhe
+- **Estados:** vazio: "Você não tem horários agendados" com o botão "Agendar"
+
+### C2. Escolher serviço
+
+- **Objetivo:** Primeiro passo do agendamento.
+- **Mostra:** cartões com imagem, nome, descrição, duração e preço
+- **Endpoints:** `GET /servicos/`
+- **Ações:** escolher um serviço
+- **Estados:** vazio: "Nenhum serviço disponível"
+
+### C3. Escolher profissional
+
+- **Objetivo:** Segundo passo do agendamento.
+- **Mostra:** opção "Qualquer uma" e cartões com foto, nome e bio das profissionais que oferecem o serviço; link para as avaliações da profissional
+- **Endpoints:** `GET /recursos/?servicos=<id do serviço>`
+- **Ações:** escolher uma profissional ou "Qualquer uma"
+- **Estados:** vazio: "Nenhuma profissional realiza este serviço"
+
+### C4. Escolher data e horário
+
+- **Objetivo:** Escolher quando.
+- **Mostra:** seletor de dia e os horários livres, agrupados por profissional
+- **Endpoints:** `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém)
+- **Ações:** trocar o dia; escolher um horário
+- **Estados:** vazio: "Sem horários livres neste dia", com sugestão de outro dia
+
+### C5. Confirmar agendamento
+
+- **Objetivo:** Revisar e enviar.
+- **Mostra:** resumo (serviço, profissional, dia, horário, duração, preço) e campo de observações (ex.: "maquiagem para casamento às 16h")
+- **Endpoints:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` e `observacoes`
+- **Ações:** "Confirmar"; voltar
+- **Estados:** **400** em `inicio` (vaga acabou ou já existe outro agendamento no horário): mostra a mensagem e volta para a escolha do horário
+
+### C6. Agendamento enviado
+
+- **Objetivo:** Informar que o pedido foi registrado.
+- **Mostra:** resumo do horário, com status **solicitado** e o aviso de que o administrador vai confirmar
+- **Endpoints:** nenhum (usa a resposta do `POST`)
+- **Ações:** "Ver horário" (abre o detalhe) e "Início"
+- **Estados:** —
+
+### C7. Meus horários
+
+- **Objetivo:** Acompanhar os horários.
+- **Mostra:** abas "Próximos" e "Histórico"; cada item com serviço, profissional, dia, horário e status
+- **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>`; paginação com `?page=`
+- **Ações:** tocar em um item abre o detalhe; carregar mais (próxima página)
+- **Estados:** vazio por aba: "Nenhum horário aqui"
+
+### C8. Detalhe do horário
+
+- **Objetivo:** Ver tudo sobre um agendamento.
+- **Mostra:** serviço, profissional, dia, horário, duração, status, observações e a avaliação (se já houver)
+- **Endpoints:** `GET /agendamentos/{id}/`; `POST /agendamentos/{id}/cancelar/`
+- **Ações:** "Cancelar" (pede confirmação; aparece em `solicitado` e `confirmado`); "Avaliar" (aparece em `concluido` sem `nota`)
+- **Estados:** **400** ao cancelar: status não permite mais cancelar
+
+### C9. Avaliar
+
+- **Objetivo:** Dar nota ao horário concluído.
+- **Mostra:** nota de 1 a 5 (estrelas) e comentário
+- **Endpoints:** `POST /agendamentos/{id}/avaliar/` com `nota` e `comentario`
+- **Ações:** "Enviar"
+- **Estados:** **400**: nota fora de 1 a 5 ou já avaliado
+
+### C10. Profissionais
+
+- **Objetivo:** Conhecer as profissionais.
+- **Mostra:** cartões com foto, nome e bio
+- **Endpoints:** `GET /recursos/`
+- **Ações:** tocar abre o perfil
+- **Estados:** vazio: "Nenhuma profissional cadastrada"
+
+### C11. Perfil da profissional
+
+- **Objetivo:** Ver os detalhes de uma profissional.
+- **Mostra:** foto, nome, bio e serviços; lista de avaliações (nota, comentário, nome do cliente, serviço)
+- **Endpoints:** `GET /recursos/{id}/`; `GET /servicos/` (para mostrar os nomes dos serviços); `GET /avaliacoes/?recurso=<id>` (paginado)
+- **Ações:** "Agendar com esta profissional" (vai para a escolha do serviço, já com a profissional escolhida)
+- **Estados:** vazio: "Ainda sem avaliações"
+
+### A1. Agenda do dia
+
+- **Objetivo:** Ver os horários de um dia.
+- **Mostra:** lista do dia por horário, com profissional, serviço, nome do cliente e status; filtro por profissional
+- **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar)
+- **Ações:** trocar o dia; tocar em um item abre o detalhe
+- **Estados:** vazio: "Nenhum horário neste dia"
+
+### A2. A confirmar
+
+- **Objetivo:** Responder aos pedidos novos.
+- **Mostra:** agendamentos `solicitado`, do mais próximo para o mais distante
+- **Endpoints:** `GET /agendamentos/?status=solicitado`; `POST /agendamentos/{id}/confirmar/` e `/cancelar/`
+- **Ações:** "Confirmar" e "Cancelar" em cada item
+- **Estados:** vazio: "Nenhum pedido para confirmar"
+
+### A3. Detalhe do horário (administrador)
+
+- **Objetivo:** Ver e mudar o status de um agendamento.
+- **Mostra:** tudo o que o cliente vê, mais o nome do cliente e a avaliação
+- **Endpoints:** `GET /agendamentos/{id}/`; `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/`
+- **Ações:** "Confirmar" (em `solicitado`), "Concluir" (em `confirmado`) e "Cancelar" (em `solicitado` ou `confirmado`)
+- **Estados:** **400**: transição de status inválida
+
+### A4. Dados do negócio
+
+- **Objetivo:** Manter a marca e a descrição.
+- **Mostra:** formulário com nome, descrição e logo
+- **Endpoints:** `GET /organizacao/`; `PATCH /organizacao/` (logo em multipart)
+- **Ações:** "Salvar"; trocar ou remover o logo
+- **Estados:** **400** por campo
+
+### A5. Profissionais (administrador)
+
+- **Objetivo:** Gerenciar as profissionais.
+- **Mostra:** lista com foto, nome, capacidade e se está ativa, incluindo inativas; filtro ativas/inativas
+- **Endpoints:** `GET /recursos/` (com `?ativo=true` ou `false` para filtrar)
+- **Ações:** "Nova profissional"; tocar em um item abre o formulário
+- **Estados:** vazio: "Cadastre a primeira profissional"
+
+### A6. Nova / editar profissional
+
+- **Objetivo:** Cadastrar ou alterar uma profissional.
+- **Mostra:** formulário com nome, bio, foto, capacidade e ativo
+- **Endpoints:** `POST /recursos/` ou `PATCH /recursos/{id}/` (foto em multipart)
+- **Ações:** "Salvar"; "Horários" (abre os horários); desativar com `ativo: false` (não há exclusão)
+- **Estados:** **400** por campo (ex.: capacidade menor que 1)
+
+### A7. Horários da profissional
+
+- **Objetivo:** Definir quando atende.
+- **Mostra:** horários por dia da semana (segunda a domingo)
+- **Endpoints:** `GET /disponibilidades/?recurso=<id>`; `POST`, `PATCH` e `DELETE /disponibilidades/`
+- **Ações:** adicionar, editar e remover faixas de horário (dia, início e fim)
+- **Estados:** vazio: "Sem horários: ninguém consegue agendar"; **400**: fim antes do início
+
+### A8. Serviços (administrador)
+
+- **Objetivo:** Gerenciar os serviços.
+- **Mostra:** lista com imagem, nome, duração, preço e se está ativo, incluindo inativos
+- **Endpoints:** `GET /servicos/` (com `?ativo=true` ou `false` para filtrar)
+- **Ações:** "Novo serviço"; tocar em um item abre o formulário
+- **Estados:** vazio: "Cadastre o primeiro serviço"
+
+### A9. Novo / editar serviço
+
+- **Objetivo:** Cadastrar ou alterar um serviço.
+- **Mostra:** formulário com nome, descrição, duração, preço, imagem, profissionais que o oferecem (seleção múltipla) e ativo
+- **Endpoints:** `POST /servicos/` ou `PATCH /servicos/{id}/` (imagem em multipart); `GET /recursos/` para a seleção
+- **Ações:** "Salvar"; desativar com `ativo: false` (não há exclusão)
+- **Estados:** **400** por campo
+
+### A10. Avaliações
+
+- **Objetivo:** Acompanhar a satisfação.
+- **Mostra:** avaliações com nota, comentário, profissional, serviço e cliente; filtros por profissional e nota
+- **Endpoints:** `GET /avaliacoes/` (com `?recurso=` e `?nota=`), paginado
+- **Ações:** filtrar; carregar mais
+- **Estados:** vazio: "Ainda sem avaliações"
 
 ## 6. Fluxos
 
 ### Agendar
 
-1. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
-2. **Com quem?** Uma profissional específica ou "qualquer uma";
-3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por profissional;
-4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "maquiagem para casamento às 16h");
-5. Aparece em "Próximos" como **solicitado**.
-
-Se a vaga acabar antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
+1. **Qual serviço?** (C2);
+2. **Com quem?** (C3) Uma profissional específica ou "qualquer uma";
+3. **Quando?** (C4) Um dos horários livres do dia;
+4. **Confirmação** (C5) e **agendamento enviado** (C6), com status **solicitado**.
 
 ### Ciclo de vida
 
@@ -146,5 +354,6 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
 - [ ] Administrador: dados do negócio, profissionais (com capacidade), serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil da profissional;
+- [ ] Todas as telas do inventário, com os estados vazio, carregando e erro;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.
