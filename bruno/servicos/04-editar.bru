@@ -1,0 +1,17 @@
+meta {
+  name: Editar serviço (dono/equipe)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/servicos/{{servico_id}}/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "preco": "90.00"
+  }
+}

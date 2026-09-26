@@ -1,0 +1,30 @@
+meta {
+  name: Criar disponibilidade (dono/equipe)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/disponibilidades/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "profissional": 1,
+    "dia_semana": 5,
+    "hora_inicio": "08:00",
+    "hora_fim": "12:00"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("disponibilidade_id", res.body.id);
+  }
+}
+
+docs {
+  dia_semana: 0 = segunda-feira ... 6 = domingo.
+}

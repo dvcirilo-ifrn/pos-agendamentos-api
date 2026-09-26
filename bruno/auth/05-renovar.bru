@@ -1,0 +1,23 @@
+meta {
+  name: Renovar token
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/auth/renovar/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh": "{{refresh}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("access", res.body.access);
+  }
+}

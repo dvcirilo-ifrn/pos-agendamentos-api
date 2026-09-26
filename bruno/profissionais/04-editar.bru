@@ -1,0 +1,17 @@
+meta {
+  name: Editar profissional (dono/equipe)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/profissionais/{{profissional_id}}/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "bio": "Bio atualizada."
+  }
+}

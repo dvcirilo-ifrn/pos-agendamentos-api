@@ -1,0 +1,11 @@
+meta {
+  name: Excluir profissional (dono/equipe)
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/profissionais/{{profissional_id}}/
+  body: none
+  auth: inherit
+}

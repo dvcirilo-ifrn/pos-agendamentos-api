@@ -1,0 +1,16 @@
+meta {
+  name: Listar disponibilidades
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/disponibilidades/?profissional=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  profissional: 1
+  ~dia_semana: 0
+}

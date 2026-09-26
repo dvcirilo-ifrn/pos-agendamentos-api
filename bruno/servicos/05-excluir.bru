@@ -1,0 +1,11 @@
+meta {
+  name: Excluir serviço (dono/equipe)
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/servicos/{{servico_id}}/
+  body: none
+  auth: inherit
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Criar serviço (dono/equipe)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/servicos/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nome": "Avaliação inicial",
+    "descricao": "Primeiro atendimento.",
+    "duracao_min": 45,
+    "preco": "80.00",
+    "profissionais": [1, 2],
+    "ativo": true
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("servico_id", res.body.id);
+  }
+}

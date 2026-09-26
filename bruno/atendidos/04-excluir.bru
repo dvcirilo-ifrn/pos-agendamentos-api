@@ -1,0 +1,11 @@
+meta {
+  name: Excluir atendido (cliente)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/atendidos/{{atendido_id}}/
+  body: none
+  auth: inherit
+}

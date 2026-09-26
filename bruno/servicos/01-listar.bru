@@ -1,0 +1,16 @@
+meta {
+  name: Listar serviços
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/servicos/
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~ativo: true
+  ~profissionais: 1
+}

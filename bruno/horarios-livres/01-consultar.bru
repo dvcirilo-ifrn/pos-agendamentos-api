@@ -1,0 +1,40 @@
+meta {
+  name: Consultar horários livres
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/horarios-livres/?servico=1&data={{proximo_dia_util}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  servico: 1
+  data: {{proximo_dia_util}}
+  ~profissional: 1
+}
+
+script:pre-request {
+  const data = new Date();
+  do {
+    data.setDate(data.getDate() + 1);
+  } while (data.getDay() === 0 || data.getDay() === 6);
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  bru.setVar("proximo_dia_util", `${ano}-${mes}-${dia}`);
+}
+
+script:post-response {
+  const livre = res.body.find((item) => item.horarios.length > 0);
+  if (livre) {
+    bru.setVar("profissional_livre", livre.profissional.id);
+    bru.setVar("inicio_livre", livre.horarios[0]);
+  }
+}
+
+docs {
+  Consulta o próximo dia útil e salva o primeiro horário livre em `inicio_livre` e `profissional_livre`, usados em "agendamentos/Criar agendamento".
+}

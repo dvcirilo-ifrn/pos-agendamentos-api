@@ -1,0 +1,23 @@
+meta {
+  name: Avaliar agendamento (cliente)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/avaliacoes/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "agendamento": {{agendamento_id}},
+    "nota": 5,
+    "comentario": "Excelente atendimento!"
+  }
+}
+
+docs {
+  O agendamento precisa estar `concluido`.
+}

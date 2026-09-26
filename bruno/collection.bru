@@ -1,0 +1,19 @@
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{access}}
+}
+
+docs {
+  Coleção de requisições da API de Agendamentos.
+
+  1. Escolha o ambiente (local ou producao) no canto superior direito;
+  2. Rode uma das requisições de login em "auth": os tokens ficam salvos
+     nas variáveis `access` e `refresh`;
+  3. As demais requisições usam o `access` automaticamente (Bearer).
+
+  Para testar outro papel, basta rodar o login correspondente
+  (cliente, dono ou equipe).
+}

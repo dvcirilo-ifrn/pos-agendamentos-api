@@ -1,0 +1,11 @@
+meta {
+  name: Ver agendamento
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/agendamentos/{{agendamento_id}}/
+  body: none
+  auth: inherit
+}

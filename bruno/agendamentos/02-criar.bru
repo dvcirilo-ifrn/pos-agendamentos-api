@@ -1,0 +1,30 @@
+meta {
+  name: Criar agendamento (cliente)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/agendamentos/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "servico": 1,
+    "profissional": {{profissional_livre}},
+    "inicio": "{{inicio_livre}}",
+    "observacoes": "Criado pelo Bruno."
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("agendamento_id", res.body.id);
+  }
+}
+
+docs {
+  Rode antes "horarios-livres/Consultar horários livres" (logado como cliente).
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Confirmar agendamento (dono/equipe)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/agendamentos/{{agendamento_id}}/confirmar/
+  body: none
+  auth: inherit
+}

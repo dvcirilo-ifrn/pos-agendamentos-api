@@ -1,0 +1,15 @@
+meta {
+  name: Listar atendidos
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/atendidos/
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~tipo: pet
+}

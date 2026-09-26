@@ -1,0 +1,11 @@
+meta {
+  name: Concluir agendamento (dono/equipe)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/agendamentos/{{agendamento_id}}/concluir/
+  body: none
+  auth: inherit
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Cancelar agendamento
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/agendamentos/{{agendamento_id}}/cancelar/
+  body: none
+  auth: inherit
+}

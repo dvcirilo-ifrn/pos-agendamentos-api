@@ -1,0 +1,17 @@
+meta {
+  name: Listar profissionais
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/profissionais/
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~ativo: true
+  ~servicos: 1
+  ~page: 1
+}
