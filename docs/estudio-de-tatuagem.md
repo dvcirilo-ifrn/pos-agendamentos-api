@@ -22,13 +22,11 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | Estúdio | **organização** |
 | Tatuador | **recurso** |
 | Serviços oferecidos | **serviços** |
-| Horários de atendimento de cada tatuador | **disponibilidades** |
+| Horários de cada tatuador | **disponibilidades** |
 | Sessão | **agendamento** |
 | Avaliação da sessão | **nota** e **comentário** do agendamento |
 
 O app mostra "Tatuador" onde a API diz "recurso".
-
-Não são usados: atendidos (o cliente agenda sempre para si).
 
 ## 3. Configuração inicial
 
@@ -41,7 +39,7 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
 2. Cadastrar os tatuadores (`POST /recursos/`) com foto, ex.: `{"nome": "Léo", "bio": "Fineline e blackwork"}`;
-3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os tatuadores que o realizam:
+3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os tatuadores que o oferecem:
 
 | Serviço | Duração | Preço |
 |---------|---------|-------|
@@ -52,8 +50,11 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 
 4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: terça a sábado das 10:00 às 20:00.
 
-## 4. Regras específicas
+## 4. Regras
 
+- **Vagas:** cada tatuador atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
+- **Um de cada vez:** o cliente não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+- **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
 - **Portfólio:** a foto e a bio do tatuador mostram o estilo dele. O app destaca essas informações na escolha do tatuador;
 - **Descrição da ideia:** o app pede em `observacoes` a ideia, o local do corpo e o tamanho aproximado.
 
@@ -86,7 +87,7 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 | Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por tatuador (`recurso`) |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Tatuadores (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
+| Tatuadores (criar, editar, capacidade, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
 | Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
@@ -98,9 +99,9 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 2. **Com quem?** Um tatuador específico ou "qualquer um";
 3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por tatuador;
 4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "rosa fineline no antebraço, 10 cm");
-5. Aparece em "Próximos" como **solicitado**.
+5. Aparece em "Próximos" como **solicitada**.
 
-Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
+Se a vaga acabar antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
 
 ### Ciclo de vida
 
@@ -144,7 +145,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Agendamento completo usando `horarios-livres`, com e sem tatuador escolhido;
 - [ ] Próximos e histórico, com paginação;
 - [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Administrador: dados do negócio, tatuadores, serviços e horários, com envio de imagens;
+- [ ] Administrador: dados do negócio, tatuadores (com capacidade), serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil do tatuador;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

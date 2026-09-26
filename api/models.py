@@ -134,31 +134,6 @@ class Servico(models.Model):
         return self.nome
 
 
-class Atendido(models.Model):
-    organizacao = models.ForeignKey(
-        Organizacao,
-        on_delete=models.CASCADE,
-        related_name="atendidos",
-    )
-    dono = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="atendidos",
-    )
-    tipo = models.CharField(max_length=50)
-    nome = models.CharField(max_length=100)
-    atributos = models.JSONField(default=dict, blank=True)
-    foto = models.ImageField(upload_to="atendidos/", blank=True)
-    criado_em = models.DateTimeField(auto_now_add=True)
-    atualizado_em = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["nome"]
-
-    def __str__(self):
-        return f"{self.nome} ({self.tipo})"
-
-
 class Disponibilidade(models.Model):
     DIAS_DA_SEMANA = {
         0: "Segunda-feira",
@@ -226,13 +201,6 @@ class Agendamento(models.Model):
     cliente = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="agendamentos",
-    )
-    atendido = models.ForeignKey(
-        Atendido,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
         related_name="agendamentos",
     )
     inicio = models.DateTimeField()

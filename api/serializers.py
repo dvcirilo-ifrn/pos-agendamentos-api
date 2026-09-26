@@ -10,7 +10,6 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import (
     Agendamento,
-    Atendido,
     Disponibilidade,
     Organizacao,
     Recurso,
@@ -167,23 +166,10 @@ class DisponibilidadeSerializer(serializers.ModelSerializer):
         return dados
 
 
-class AtendidoSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Atendido
-        fields = ["id", "tipo", "nome", "atributos", "foto", "dono"]
-        read_only_fields = ["dono"]
-        extra_kwargs = {
-            "foto": {"allow_null": True, "help_text": AJUDA_IMAGEM},
-            "tipo": {"help_text": 'Texto livre, ex.: "pet", "carro", "filho".'},
-            "atributos": {"help_text": 'Dados extras em JSON, ex.: {"especie": "cachorro", "raca": "vira-lata"}.'},
-        }
-
-
 class AgendamentoSerializer(serializers.ModelSerializer):
     servico_nome = serializers.CharField(source="servico.nome", read_only=True)
     recurso_nome = serializers.CharField(source="recurso.nome", read_only=True)
     cliente_nome = serializers.CharField(source="cliente.first_name", read_only=True)
-    atendido_nome = serializers.CharField(source="atendido.nome", read_only=True, default=None)
 
     class Meta:
         model = Agendamento
@@ -195,8 +181,6 @@ class AgendamentoSerializer(serializers.ModelSerializer):
             "recurso_nome",
             "cliente",
             "cliente_nome",
-            "atendido",
-            "atendido_nome",
             "inicio",
             "fim",
             "status",
@@ -208,7 +192,6 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         read_only_fields = ["cliente", "fim", "status", "nota", "comentario", "criado_em"]
         extra_kwargs = {
             "fim": {"help_text": "Calculado pela duração do serviço."},
-            "atendido": {"help_text": "Opcional. Quem ou o que será atendido (deve ser seu)."},
         }
 
     def validate_servico(self, servico):
@@ -220,12 +203,6 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         if recurso.organizacao_id != self.context["request"].user.organizacao_id or not recurso.ativo:
             raise serializers.ValidationError("Recurso não encontrado.")
         return recurso
-
-    def validate_atendido(self, atendido):
-        request = self.context["request"]
-        if atendido and (atendido.organizacao_id != request.user.organizacao_id or atendido.dono != request.user):
-            raise serializers.ValidationError("Atendido não encontrado.")
-        return atendido
 
     def validate(self, dados):
         servico = dados["servico"]
@@ -242,17 +219,13 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         if inicio <= timezone.now():
             raise serializers.ValidationError({"inicio": "Não é possível agendar no passado."})
 
-        cliente = self.context["request"].user
-        atendido = dados.get("atendido")
         if Agendamento.objects.filter(
-            cliente=cliente,
-            atendido=atendido,
+            cliente=self.context["request"].user,
             status__in=Agendamento.STATUS_ATIVOS,
             inicio__lt=dados["fim"],
             fim__gt=inicio,
         ).exists():
-            quem = atendido.nome if atendido else "Você"
-            raise serializers.ValidationError({"inicio": f"{quem} já tem um agendamento neste horário."})
+            raise serializers.ValidationError({"inicio": "Você já tem um agendamento neste horário."})
 
         if recurso.tem_conflito(inicio, dados["fim"]):
             raise serializers.ValidationError(

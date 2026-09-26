@@ -160,25 +160,6 @@
   }
 },
 {
-  "model": "api.atendido",
-  "pk": 1,
-  "fields": {
-    "organizacao": 1,
-    "dono": [
-      "exemplo:cliente@exemplo.com"
-    ],
-    "tipo": "pet",
-    "nome": "Rex",
-    "atributos": {
-      "especie": "cachorro",
-      "porte": "médio"
-    },
-    "foto": "",
-    "criado_em": "2026-09-25T04:28:48.411Z",
-    "atualizado_em": "2026-09-25T04:28:48.411Z"
-  }
-},
-{
   "model": "api.disponibilidade",
   "pk": 1,
   "fields": {
@@ -548,7 +529,6 @@
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
-    "atendido": null,
     "inicio": "2026-09-21T12:00:00Z",
     "fim": "2026-09-21T12:30:00Z",
     "status": "concluido",
@@ -569,7 +549,6 @@
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
-    "atendido": null,
     "inicio": "2026-09-23T17:00:00Z",
     "fim": "2026-09-23T18:00:00Z",
     "status": "cancelado",
@@ -590,7 +569,6 @@
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
-    "atendido": 1,
     "inicio": "2026-10-05T12:00:00Z",
     "fim": "2026-10-05T12:30:00Z",
     "status": "confirmado",
@@ -611,7 +589,6 @@
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
-    "atendido": null,
     "inicio": "2026-10-05T13:00:00Z",
     "fim": "2026-10-05T14:00:00Z",
     "status": "solicitado",
@@ -632,7 +609,6 @@
     "cliente": [
       "exemplo:cliente@exemplo.com"
     ],
-    "atendido": null,
     "inicio": "2026-10-06T18:00:00Z",
     "fim": "2026-10-06T18:20:00Z",
     "status": "solicitado",

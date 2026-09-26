@@ -22,13 +22,11 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | Barbearia | **organização** |
 | Barbeiro | **recurso** |
 | Serviços oferecidos | **serviços** |
-| Horários de atendimento de cada barbeiro | **disponibilidades** |
+| Horários de cada barbeiro | **disponibilidades** |
 | Horário | **agendamento** |
 | Avaliação do horário | **nota** e **comentário** do agendamento |
 
 O app mostra "Barbeiro" onde a API diz "recurso".
-
-Não são usados: atendidos (o cliente agenda sempre para si).
 
 ## 3. Configuração inicial
 
@@ -41,7 +39,7 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
 2. Cadastrar os barbeiros (`POST /recursos/`) com foto, ex.: `{"nome": "Zé", "bio": "Especialista em degradê"}`;
-3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os barbeiros que o realizam:
+3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os barbeiros que o oferecem:
 
 | Serviço | Duração | Preço |
 |---------|---------|-------|
@@ -51,7 +49,13 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 
 4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: terça a sábado das 09:00 às 12:00 e das 13:00 às 19:00.
 
-## 4. Telas
+## 4. Regras
+
+- **Vagas:** cada barbeiro atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
+- **Um de cada vez:** o cliente não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+- **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`.
+
+## 5. Telas
 
 ### Todos os perfis
 
@@ -80,11 +84,11 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 | Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por barbeiro (`recurso`) |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Barbeiros (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
+| Barbeiros (criar, editar, capacidade, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
 | Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
-## 5. Fluxos
+## 6. Fluxos
 
 ### Agendar
 
@@ -94,7 +98,7 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "quero manter o comprimento em cima");
 5. Aparece em "Próximos" como **solicitado**.
 
-Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
+Se a vaga acabar antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
 
 ### Ciclo de vida
 
@@ -108,7 +112,7 @@ solicitado ──(administrador confirma)──> confirmado ──(administrador
 
 Em um horário `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de 1 a 5 e um comentário, enviados com `POST /agendamentos/{id}/avaliar/`. A avaliação aparece no perfil do barbeiro.
 
-## 6. Regras de interface por permissão
+## 7. Regras de interface por permissão
 
 | Elemento | Aparece se `permissoes` contém |
 |----------|--------------------------------|
@@ -121,7 +125,7 @@ Em um horário `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de
 
 Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é só para a interface ficar mais clara.
 
-## 7. Tratamento de erros
+## 8. Tratamento de erros
 
 | Resposta | O app faz |
 |----------|-----------|
@@ -131,14 +135,14 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 | **404** | Mostra "Não encontrado" e volta para a lista |
 | **429** | Mostra "Muitas tentativas, aguarde um minuto" |
 
-## 8. Critérios de aceitação
+## 9. Critérios de aceitação
 
 - [ ] Cadastro, login, renovação automática do token e logout;
 - [ ] Logo do negócio e foto do usuário;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem barbeiro escolhido;
 - [ ] Próximos e histórico, com paginação;
 - [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Administrador: dados do negócio, barbeiros, serviços e horários, com envio de imagens;
+- [ ] Administrador: dados do negócio, barbeiros (com capacidade), serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil do barbeiro;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

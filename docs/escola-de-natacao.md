@@ -1,23 +1,34 @@
 # Especificação: App da Escola de Natação
 
-App de exemplo que usa **todos os recursos da API**, sem nenhuma alteração nela. Serve como referência de escopo para os projetos das equipes.
+App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-A Escola de Natação oferece aulas para adultos e crianças. Alunos adultos agendam aulas para si; responsáveis agendam aulas para os filhos; quem nada e tem filhos faz as duas coisas. O **administrador** da escola gerencia toda a operação: professores, serviços, horários e a agenda.
+A Escola de Natação oferece aulas para adultos e crianças. Alunos adultos agendam aulas para si, e responsáveis agendam aulas para os filhos. O **administrador** da escola gerencia os professores, os serviços, os horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
-
-Na API, cada professor é um **recurso**: o app mostra "Professor" onde a API diz "recurso".
 
 ## 1. Perfis de usuário
 
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
-| Aluno / responsável | `Cliente` | cadastra alunos; agenda, cancela e avalia aulas |
-| Administrador | `Administrador` | gerencia a escola, os professores, os serviços e os horários; confirma, conclui e cancela aulas |
+| Aluno / responsável | `Cliente` | agenda, cancela e avalia |
+| Administrador | `Administrador` | gerencia o negócio, os professores, os serviços e os horários; confirma, conclui e cancela |
 
-O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo (ver seção 6).
+O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
-## 2. Configuração inicial
+## 2. Como os conceitos da API são usados
+
+| No app | Na API |
+|--------|--------|
+| Escola de natação | **organização** |
+| Professor | **recurso** |
+| Serviços oferecidos | **serviços** |
+| Horários de cada professor | **disponibilidades** |
+| Aula | **agendamento** |
+| Avaliação da aula | **nota** e **comentário** do agendamento |
+
+O app mostra "Professor" onde a API diz "recurso".
+
+## 3. Configuração inicial
 
 ### No admin (feita pelo professor da disciplina)
 
@@ -26,8 +37,8 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 
 ### Pelo app, logado como administrador
 
-1. Enviar o logo e a descrição da escola (`PATCH /organizacao/`, multipart);
-2. Cadastrar os professores (`POST /recursos/`) com foto e bio;
+1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
+2. Cadastrar os professores (`POST /recursos/`) com foto, ex.: `{"nome": "Prof. Rafael", "bio": "Natação infantil e adulta"}`;
 3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os professores que o oferecem:
 
 | Serviço | Duração | Preço |
@@ -36,85 +47,61 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | Aula individual | 45 min | R$ 90,00 |
 | Avaliação de nível | 20 min | R$ 40,00 |
 
-4. Cadastrar as disponibilidades de cada professor (`POST /disponibilidades/`), ex.: segunda a sexta das 14:00 às 19:00 e sábado das 08:00 às 12:00, variando por professor.
+4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: segunda a sexta das 14:00 às 19:00 e sábado das 08:00 às 12:00, variando por professor.
 
-## 3. Modelo de "aluno"
+## 4. Regras
 
-Todo aluno é um **atendido**, inclusive o próprio usuário. Assim a lista de alunos é uniforme e todos têm os mesmos dados.
+- **Vagas:** cada professor atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
+- **Um de cada vez:** o aluno não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+- **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
+- **Qual aluno?** Quando o responsável agenda para um filho, o app pede em `observacoes` o nome e a idade da criança.
 
-- **Titular:** o próprio usuário, com `tipo: "titular"`. Criado automaticamente pelo app quando o usuário escolhe "Eu" pela primeira vez;
-- **Dependente:** filho ou outra pessoa, com `tipo: "dependente"`.
+## 5. Telas
 
-Os dados de cada aluno ficam em `atributos` (JSON livre). Formato adotado pelo app:
-
-```json
-{
-  "data_nascimento": "2018-03-10",
-  "nivel": "iniciante",
-  "restricoes_saude": "alergia a cloro",
-  "contato_emergencia": {"nome": "Maria", "telefone": "84999990000"}
-}
-```
-
-`nivel` é um de: `iniciante`, `intermediario`, `avancado`.
-
-## 4. Telas
-
-### 4.1 Todos os perfis
+### Todos os perfis
 
 | Tela | Endpoints |
 |------|-----------|
-| Entrada (logo e nome da escola) | `GET /organizacao/` após o login; antes dele, o app usa um logo local |
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "escola-de-natacao"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
 | Professores | `GET /recursos/` (foto, bio, serviços) |
 | Avaliações de um professor | `GET /avaliacoes/?recurso=<id>` (paginado) |
 
-### 4.2 Aluno / responsável
+### Aluno / responsável
 
 | Tela | Endpoints |
 |------|-----------|
-| Meus alunos (lista com fotos) | `GET /atendidos/` |
-| Novo aluno / editar aluno | `POST` e `PATCH /atendidos/` (foto em multipart, `atributos` em JSON) |
-| Remover aluno | `DELETE /atendidos/{id}/` |
-| Agendar aula | ver fluxo 5.2 |
-| Próximas aulas | `GET /agendamentos/?data_inicio=<hoje>` |
+| Agendar | ver o fluxo de agendamento |
+| Próximos | `GET /agendamentos/?data_inicio=<hoje>` |
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
-| Detalhe da aula | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
+| Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" e "Avaliar" conforme status e permissões |
 
-### 4.3 Administrador
+### Administrador
 
 | Tela | Endpoints |
 |------|-----------|
-| Aulas a confirmar | `GET /agendamentos/?status=solicitado` |
+| A confirmar | `GET /agendamentos/?status=solicitado` |
 | Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por professor (`recurso`) |
-| Ficha do aluno | `GET /atendidos/{id}/` (restrições de saúde e contato de emergência) |
-| Confirmar, concluir e cancelar aulas | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
-| Dados da escola (nome, descrição, logo) | `PATCH /organizacao/` |
-| Professores (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
+| Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
+| Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
+| Professores (criar, editar, capacidade, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
-| Horários dos professores | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
+| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
-## 5. Fluxos
+## 6. Fluxos
 
-### 5.1 Primeiro acesso do aluno
+### Agendar
 
-1. Cadastro e login;
-2. A tela "Meus alunos" está vazia e oferece "Sou eu quem vai nadar" (cria o titular) e "Adicionar dependente".
+1. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
+2. **Com quem?** Um professor específico ou "qualquer um";
+3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por professor;
+4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "João, 6 anos: primeira aula, tem medo de água");
+5. Aparece em "Próximos" como **solicitada**.
 
-### 5.2 Agendar uma aula
+Se a vaga acabar antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
 
-1. **Para quem?** Escolhe um aluno da lista. A opção "Eu" usa o titular, criando-o se ainda não existir;
-2. **Qual aula?** `GET /servicos/`, com imagem, duração e preço;
-3. **Com quem?** Um professor específico ou "qualquer professor";
-4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu um professor). Mostra os horários agrupados por professor;
-5. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "primeira aula, tem medo de água");
-6. A aula aparece em "Próximas aulas" como **solicitada**.
-
-Se outra pessoa reservar o mesmo horário antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta ao passo 4.
-
-### 5.3 Ciclo de vida da aula
+### Ciclo de vida
 
 ```
 solicitado ──(administrador confirma)──> confirmado ──(administrador conclui)──> concluido ──(aluno avalia)
@@ -122,11 +109,11 @@ solicitado ──(administrador confirma)──> confirmado ──(administrador
      └───────────────────────────────────┴──> cancelado (aluno ou administrador cancela)
 ```
 
-### 5.4 Avaliar
+### Avaliar
 
 Em uma aula `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de 1 a 5 e um comentário, enviados com `POST /agendamentos/{id}/avaliar/`. A avaliação aparece no perfil do professor.
 
-## 6. Regras de interface por permissão
+## 7. Regras de interface por permissão
 
 | Elemento | Aparece se `permissoes` contém |
 |----------|--------------------------------|
@@ -134,12 +121,12 @@ Em uma aula `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de 1 
 | Botão "Concluir" | `api.concluir_agendamento` e status `confirmado` |
 | Botão "Cancelar" | `api.cancelar_agendamento` e status `solicitado` ou `confirmado` |
 | Botão "Avaliar" | `api.avaliar_agendamento`, status `concluido` e `nota` vazia |
-| Menu "Meus alunos" / "Agendar" | `api.add_atendido` / `api.add_agendamento` |
+| Menu "Agendar" | `api.add_agendamento` |
 | Menu "Administração" | `api.change_organizacao` |
 
 Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é só para a interface ficar mais clara.
 
-## 7. Tratamento de erros
+## 8. Tratamento de erros
 
 | Resposta | O app faz |
 |----------|-----------|
@@ -149,24 +136,14 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 | **404** | Mostra "Não encontrado" e volta para a lista |
 | **429** | Mostra "Muitas tentativas, aguarde um minuto" |
 
-## 8. Critérios de aceitação
+## 9. Critérios de aceitação
 
 - [ ] Cadastro, login, renovação automática do token e logout;
-- [ ] Logo da escola e foto do usuário;
-- [ ] Alunos: titular e dependentes, com foto e atributos;
+- [ ] Logo do negócio e foto do usuário;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem professor escolhido;
-- [ ] Próximas aulas e histórico, com paginação;
-- [ ] Administrador: aulas a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Administrador: dados da escola, professores, serviços e horários, com envio de imagens;
-- [ ] Avaliação de aulas e avaliações no perfil do professor;
+- [ ] Próximos e histórico, com paginação;
+- [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
+- [ ] Administrador: dados do negócio, professores (com capacidade), serviços e horários, com envio de imagens;
+- [ ] Avaliação e avaliações no perfil do professor;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.
-
-## 9. Desafios extras (para discussão)
-
-A API não tem recursos para estas situações. São bons temas para discutir como ela poderia evoluir:
-
-- **Aulas semanais recorrentes:** hoje cada aula é agendada separadamente;
-- **Aulas em grupo:** um professor só pode ter um agendamento por horário;
-- **Raias ou piscinas como recurso:** limitar quantas aulas acontecem ao mesmo tempo na escola;
-- **Lembretes:** avisar o aluno um dia antes da aula.

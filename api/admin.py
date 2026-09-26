@@ -3,7 +3,6 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from .models import (
     Agendamento,
-    Atendido,
     Disponibilidade,
     Organizacao,
     Recurso,
@@ -44,13 +43,6 @@ class ServicoAdmin(admin.ModelAdmin):
     list_filter = ["organizacao", "ativo"]
     search_fields = ["nome"]
     filter_horizontal = ["recursos"]
-
-
-@admin.register(Atendido)
-class AtendidoAdmin(admin.ModelAdmin):
-    list_display = ["nome", "tipo", "dono", "organizacao"]
-    list_filter = ["organizacao", "tipo"]
-    search_fields = ["nome", "dono__email"]
 
 
 @admin.register(Disponibilidade)

@@ -22,13 +22,11 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | Salão | **organização** |
 | Profissional | **recurso** |
 | Serviços oferecidos | **serviços** |
-| Horários de atendimento de cada profissional | **disponibilidades** |
+| Horários de cada profissional | **disponibilidades** |
 | Horário | **agendamento** |
 | Avaliação do horário | **nota** e **comentário** do agendamento |
 
 O app mostra "Profissional" onde a API diz "recurso".
-
-Não são usados: atendidos (o cliente agenda sempre para si).
 
 ## 3. Configuração inicial
 
@@ -41,7 +39,7 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
 2. Cadastrar os profissionais (`POST /recursos/`) com foto, ex.: `{"nome": "Carla", "bio": "Cabeleireira e colorista"}`;
-3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os profissionais que o realizam:
+3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os profissionais que o oferecem:
 
 | Serviço | Duração | Preço |
 |---------|---------|-------|
@@ -52,8 +50,11 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 
 4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: terça a sábado das 09:00 às 19:00, variando por profissional.
 
-## 4. Regras específicas
+## 4. Regras
 
+- **Vagas:** cada profissional atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
+- **Um de cada vez:** o cliente não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+- **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
 - **Cada profissional faz só alguns serviços:** ao cadastrar os serviços, o administrador escolhe quem realiza cada um (ex.: a manicure não faz corte). A tela "Com quem?" mostra apenas quem realiza o serviço escolhido.
 
 ## 5. Telas
@@ -85,7 +86,7 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 | Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por profissional (`recurso`) |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Profissionais (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
+| Profissionais (criar, editar, capacidade, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
 | Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
@@ -99,7 +100,7 @@ Não são usados: atendidos (o cliente agenda sempre para si).
 4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "maquiagem para casamento às 16h");
 5. Aparece em "Próximos" como **solicitado**.
 
-Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
+Se a vaga acabar antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
 
 ### Ciclo de vida
 
@@ -143,7 +144,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 - [ ] Agendamento completo usando `horarios-livres`, com e sem profissional escolhida;
 - [ ] Próximos e histórico, com paginação;
 - [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Administrador: dados do negócio, profissionais, serviços e horários, com envio de imagens;
+- [ ] Administrador: dados do negócio, profissionais (com capacidade), serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil da profissional;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

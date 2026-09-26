@@ -18,8 +18,8 @@ Cada ideia tem uma especificação completa do app (perfis, telas, fluxos e endp
 - [Personal Trainer](docs/personal-trainer.md): treinos individuais marcados com o personal.
 - [Aulas Particulares](docs/aulas-particulares.md): aulas de reforço para os filhos com professores.
 - [Clínica Odontológica](docs/clinica-odontologica.md): consultas e limpezas com o dentista.
-- [Escola de Natação](docs/escola-de-natacao.md): aulas para adultos e crianças; usa todos os recursos da API.
-- [Laboratório de Informática](docs/laboratorio-de-informatica.md): reserva de lugares nos computadores do laboratório, usando a `capacidade` do recurso.
+- [Escola de Natação](docs/escola-de-natacao.md): aulas de natação para adultos e para os filhos dos alunos.
+- [Laboratório de Informática](docs/laboratorio-de-informatica.md): reserva de lugares nos computadores do laboratório.
 
 ## Documentação
 
@@ -88,8 +88,8 @@ Cada usuário pertence a uma organização e está em um **grupo**. São os grup
 
 | Grupo | Pode |
 |-------|------|
-| `Administrador` | editar os dados da organização; gerenciar recursos, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
-| `Cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+| `Administrador` | editar os dados da organização; gerenciar recursos, serviços e disponibilidades; ver todos os agendamentos; confirmar, concluir e cancelar agendamentos |
+| `Cliente` | criar e cancelar seus agendamentos; avaliar agendamentos concluídos |
 
 Os grupos são criados por uma *migration*. No admin é possível mudar as permissões de um grupo ou criar novos (ex.: "Recepção", só com `confirmar_agendamento`), sem mudar o código. Os grupos valem para todas as organizações.
 
@@ -224,8 +224,6 @@ const resposta = await fetch(`${API}/agendamentos/`, {
 const agendamento = await resposta.json();
 ```
 
-Para agendar para um atendido (pet, carro, filho...), crie-o em `POST /atendidos/` e envie também o campo `atendido` com o id dele.
-
 ### Listar agendamentos com filtros
 
 ```js
@@ -271,7 +269,7 @@ As avaliações ficam em `GET /avaliacoes/`, visíveis para todos da organizaç�
 
 ### Enviar uma imagem
 
-A organização (`logo`), os recursos (`foto`), os serviços (`imagem`), os atendidos (`foto`) e o próprio usuário (`foto`, em `/auth/eu/`) podem ter imagem. O envio é feito com `FormData` (`multipart/form-data`) no `POST` ou `PATCH` do recurso:
+A organização (`logo`), os recursos (`foto`), os serviços (`imagem`) e o próprio usuário (`foto`, em `/auth/eu/`) podem ter imagem. O envio é feito com `FormData` (`multipart/form-data`) no `POST` ou `PATCH` do recurso:
 
 ```js
 const formulario = new FormData();

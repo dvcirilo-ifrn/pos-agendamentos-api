@@ -1,8 +1,8 @@
 # Especificação: App do Laboratório de Informática
 
-App de exemplo para reservar lugares em um laboratório de informática, sem nenhuma alteração na API.
+App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-Os alunos reservam horários para usar os computadores do laboratório. Cada horário tem um número limitado de lugares: a quantidade de computadores. O **coordenador** do laboratório (usuário do grupo `Administrador`) gerencia os horários e as reservas.
+Os alunos reservam horários para usar os computadores do laboratório. Cada horário tem um número limitado de lugares: a quantidade de computadores. O **coordenador** do laboratório gerencia o laboratório, os horários e as reservas.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -10,21 +10,24 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
-| Aluno | `Cliente` | reserva e cancela horários no laboratório |
-| Coordenador | `Administrador` | gerencia o laboratório, os horários de funcionamento e as reservas |
+| Aluno | `Cliente` | agenda e cancela |
+| Coordenador | `Administrador` | gerencia o negócio, os laboratórios, os serviços e os horários; confirma, conclui e cancela |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
 ## 2. Como os conceitos da API são usados
 
-| No laboratório | Na API |
-|----------------|--------|
-| Laboratório | um **recurso** com `capacidade` igual ao número de computadores |
-| Tempo de uso (1 hora, 2 horas) | **serviços** |
-| Horário de funcionamento | **disponibilidades** do laboratório |
+| No app | Na API |
+|--------|--------|
+| Instituição (escola ou departamento) | **organização** |
+| Laboratório | **recurso** |
+| Serviços oferecidos | **serviços** |
+| Horários de cada laboratório | **disponibilidades** |
 | Reserva | **agendamento** |
 
-O app mostra "Laboratório" onde a API diz "recurso". Atendidos e avaliações não são usados.
+O app mostra "Laboratório" onde a API diz "recurso".
+
+Avaliações não são usadas.
 
 ## 3. Configuração inicial
 
@@ -36,72 +39,74 @@ O app mostra "Laboratório" onde a API diz "recurso". Atendidos e avaliações n
 ### Pelo app, logado como coordenador
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
-2. Cadastrar o laboratório (`POST /recursos/`), ex.: `{"nome": "Laboratório 1", "capacidade": 30, "bio": "30 computadores com Linux"}`, com foto;
-3. Cadastrar os serviços (`POST /servicos/`), com o laboratório em `profissionais`:
+2. Cadastrar os laboratórios (`POST /recursos/`) com foto, ex.: `{"nome": "Laboratório 1", "capacidade": 30, "bio": "30 computadores com Linux"}`;
+3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os laboratórios que o oferecem:
 
-| Serviço | Duração |
-|---------|---------|
-| Uso por 1 hora | 60 min |
-| Uso por 2 horas | 120 min |
+| Serviço | Duração | Preço |
+|---------|---------|-------|
+| Uso por 1 hora | 60 min | R$ 0,00 |
+| Uso por 2 horas | 120 min | R$ 0,00 |
 
-4. Cadastrar o horário de funcionamento (`POST /disponibilidades/`), ex.: segunda a sexta das 08:00 às 12:00 e das 13:00 às 18:00.
+4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: segunda a sexta das 08:00 às 12:00 e das 13:00 às 18:00.
 
 ## 4. Regras
 
-- **Lugares:** o laboratório aceita até `capacidade` reservas ativas (`solicitado` ou `confirmado`) ao mesmo tempo. A API recusa a reserva quando não há lugar;
-- **Um lugar por aluno:** o aluno não pode ter duas reservas ativas em horários que se sobrepõem. A API recusa com **400** em `inicio`;
+- **Vagas:** cada laboratório atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
+- **Um de cada vez:** o aluno não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+- **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
+- **Lugares livres:** a `capacidade` do laboratório é o número de computadores. O aluno vê se um horário ainda tem lugar, mas não quantos restam: só o coordenador vê as reservas de todos;
 - **Blocos de horário:** as reservas começam sempre na hora cheia (08:00, 09:00...). A API sugere horários a cada 15 minutos; o app mostra apenas os de hora cheia.
 
 ## 5. Telas
 
-### 5.1 Todos os perfis
+### Todos os perfis
 
 | Tela | Endpoints |
 |------|-----------|
 | Cadastro | `POST /auth/cadastro/` com `organizacao: "laboratorio-de-informatica"` |
 | Login | `POST /auth/login/`; guarda `access` e `refresh` |
 | Meu perfil (nome e foto) | `GET` e `PATCH /auth/eu/` (foto em multipart) |
+| Laboratórios | `GET /recursos/` (foto, bio, serviços) |
 
-### 5.2 Aluno
+### Aluno
 
 | Tela | Endpoints |
 |------|-----------|
-| Reservar | ver fluxo 6.1 |
-| Minhas reservas | `GET /agendamentos/?data_inicio=<hoje>` |
+| Agendar | ver o fluxo de agendamento |
+| Próximos | `GET /agendamentos/?data_inicio=<hoje>` |
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
-| Cancelar reserva | `POST /agendamentos/{id}/cancelar/` |
+| Detalhe | `GET /agendamentos/{id}/`; botões "Cancelar" conforme status e permissões |
 
-### 5.3 Coordenador
+### Coordenador
 
 | Tela | Endpoints |
 |------|-----------|
-| Reservas a confirmar | `GET /agendamentos/?status=solicitado` |
+| A confirmar | `GET /agendamentos/?status=solicitado` |
 | Ocupação do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`; o app agrupa por horário e mostra "ocupados / capacidade" |
-| Confirmar, concluir e cancelar reservas | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
-| Laboratório (nome, foto, capacidade, desativar) | `PATCH /recursos/{id}/` |
-| Serviços | `POST` e `PATCH /servicos/` |
-| Horário de funcionamento | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/` |
+| Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
+| Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
+| Laboratórios (criar, editar, capacidade, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
+| Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
+| Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
 ## 6. Fluxos
 
-### 6.1 Reservar
+### Agendar
 
-1. **Quanto tempo?** Escolhe o serviço (`GET /servicos/`);
-2. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>`. O app mostra os horários de hora cheia que vieram na resposta: são os que ainda têm lugar;
-3. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso` (o laboratório) e `inicio`;
-4. A reserva aparece em "Minhas reservas" como **solicitada**.
+1. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
+2. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>`. O app mostra apenas os horários de hora cheia (08:00, 09:00...);
+3. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso` (o laboratório), `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "vou usar o software de modelagem 3D");
+4. Aparece em "Próximos" como **solicitada**.
 
-Se os lugares acabarem antes da confirmação, a API responde **400** em `inicio`. O app mostra a mensagem e volta ao passo 2.
+Se a vaga acabar antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
 
-### 6.2 Ciclo de vida da reserva
+### Ciclo de vida
 
 ```
 solicitado ──(coordenador confirma)──> confirmado ──(coordenador conclui)──> concluido
-     │                                     │
-     └──(aluno ou coordenador cancela)─────┴──> cancelado
+     │                                 │
+     └─────────────────────────────────┴──> cancelado (aluno ou coordenador cancela)
 ```
-
-O coordenador cancela as reservas de quem não compareceu.
 
 ## 7. Regras de interface por permissão
 
@@ -110,8 +115,10 @@ O coordenador cancela as reservas de quem não compareceu.
 | Botão "Confirmar" | `api.confirmar_agendamento` e status `solicitado` |
 | Botão "Concluir" | `api.concluir_agendamento` e status `confirmado` |
 | Botão "Cancelar" | `api.cancelar_agendamento` e status `solicitado` ou `confirmado` |
-| Menu "Reservar" | `api.add_agendamento` |
+| Menu "Agendar" | `api.add_agendamento` |
 | Menu "Administração" | `api.change_organizacao` |
+
+Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é só para a interface ficar mais clara.
 
 ## 8. Tratamento de erros
 
@@ -126,9 +133,10 @@ O coordenador cancela as reservas de quem não compareceu.
 ## 9. Critérios de aceitação
 
 - [ ] Cadastro, login, renovação automática do token e logout;
-- [ ] Reserva usando `horarios-livres`, mostrando só horários de hora cheia com lugar;
-- [ ] Minhas reservas, histórico e cancelamento;
-- [ ] Coordenador: reservas a confirmar, ocupação do dia, confirmar, concluir e cancelar;
-- [ ] Coordenador: laboratório (com capacidade), serviços e horário de funcionamento;
+- [ ] Logo do negócio e foto do usuário;
+- [ ] Agendamento completo usando `horarios-livres`, respeitando os blocos de hora cheia;
+- [ ] Próximos e histórico, com paginação;
+- [ ] Coordenador: a confirmar, ocupação do dia, confirmar, concluir e cancelar;
+- [ ] Coordenador: dados do negócio, laboratórios (com capacidade), serviços e horários, com envio de imagens;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

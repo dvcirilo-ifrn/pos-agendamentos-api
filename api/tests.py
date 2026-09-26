@@ -13,7 +13,6 @@ from rest_framework.test import APITestCase
 
 from .models import (
     Agendamento,
-    Atendido,
     Disponibilidade,
     Organizacao,
     Recurso,
@@ -221,14 +220,10 @@ class IsolamentoTests(OutraOrganizacaoMixin, BaseTestCase):
         self.assertEqual(ids(self.client.get("/api/agendamentos/")), [])
 
     def test_detalhe_de_outra_organizacao_retorna_404(self):
-        atendido = Atendido.objects.create(
-            organizacao=self.organizacao, dono=self.cliente, tipo="pet", nome="Rex"
-        )
         agendamento = Agendamento.objects.first()
         self.entrar(self.administrador_outra)
         self.assertEqual(self.client.get(f"/api/recursos/{self.ana.id}/").status_code, 404)
         self.assertEqual(self.client.get(f"/api/servicos/{self.rapido.id}/").status_code, 404)
-        self.assertEqual(self.client.get(f"/api/atendidos/{atendido.id}/").status_code, 404)
         self.assertEqual(self.client.get(f"/api/agendamentos/{agendamento.id}/").status_code, 404)
         self.assertEqual(self.client.post(f"/api/agendamentos/{agendamento.id}/confirmar/").status_code, 404)
 
@@ -293,10 +288,6 @@ class PermissoesTests(BaseTestCase):
         self.entrar(self.administrador)
         self.assertEqual(self.agendar(horario(self.segunda, 9)).status_code, 403)
 
-    def test_so_clientes_criam_atendidos(self):
-        self.entrar(self.administrador)
-        self.assertEqual(self.client.post("/api/atendidos/", {"tipo": "pet", "nome": "Rex"}, format="json").status_code, 403)
-
     def test_cliente_ve_apenas_ativos(self):
         self.carla.ativo = False
         self.carla.save()
@@ -309,15 +300,11 @@ class PermissoesTests(BaseTestCase):
     def test_cliente_ve_apenas_os_seus(self):
         outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
         agendamento = self.criar_agendamento(horario(self.segunda, 9), cliente=outro)
-        atendido = Atendido.objects.create(organizacao=self.organizacao, dono=outro, tipo="pet", nome="Rex")
         self.entrar(self.cliente)
         self.assertNotIn(agendamento.id, ids(self.client.get("/api/agendamentos/")))
-        self.assertEqual(self.client.get(f"/api/atendidos/{atendido.id}/").status_code, 404)
-        self.assertEqual(self.client.patch(f"/api/atendidos/{atendido.id}/", {"nome": "x"}, format="json").status_code, 404)
         self.assertEqual(self.client.post(f"/api/agendamentos/{agendamento.id}/cancelar/").status_code, 404)
         self.entrar(self.administrador)
         self.assertIn(agendamento.id, ids(self.client.get("/api/agendamentos/")))
-        self.assertIn(atendido.id, ids(self.client.get("/api/atendidos/")))
 
     def test_novo_grupo_criado_no_admin(self):
         recepcao = Group.objects.create(name="Recepção")
@@ -388,16 +375,6 @@ class AgendamentoTests(BaseTestCase):
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("inicio", resposta.data)
 
-    def test_cliente_agenda_atendidos_diferentes_ao_mesmo_tempo(self):
-        filho = Atendido.objects.create(organizacao=self.organizacao, dono=self.cliente, tipo="filho", nome="João")
-        filha = Atendido.objects.create(organizacao=self.organizacao, dono=self.cliente, tipo="filho", nome="Maria")
-        self.assertEqual(self.agendar(horario(self.segunda, 9), atendido=filho.id).status_code, 201)
-        self.assertEqual(self.agendar(horario(self.segunda, 9), recurso=self.bruno, atendido=filha.id).status_code, 201)
-        self.assertEqual(self.agendar(horario(self.segunda, 9), recurso=self.carla).status_code, 201)
-        resposta = self.agendar(horario(self.segunda, 9), recurso=self.carla, atendido=filho.id)
-        self.assertEqual(resposta.status_code, 400)
-        self.assertIn("João", resposta.data["inicio"][0])
-
     def test_agendamento_cancelado_do_cliente_nao_bloqueia(self):
         self.criar_agendamento(horario(self.segunda, 9), status=Agendamento.CANCELADO)
         self.assertEqual(self.agendar(horario(self.segunda, 9), recurso=self.bruno).status_code, 201)
@@ -415,19 +392,6 @@ class AgendamentoTests(BaseTestCase):
         resposta = self.agendar(timezone.now() - timedelta(days=1))
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("inicio", resposta.data)
-
-    def test_atendido_precisa_ser_do_cliente(self):
-        outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
-        atendido = Atendido.objects.create(organizacao=self.organizacao, dono=outro, tipo="pet", nome="Rex")
-        resposta = self.agendar(horario(self.segunda, 9), atendido=atendido.id)
-        self.assertEqual(resposta.status_code, 400)
-        self.assertIn("atendido", resposta.data)
-
-    def test_agenda_para_o_proprio_atendido(self):
-        atendido = Atendido.objects.create(organizacao=self.organizacao, dono=self.cliente, tipo="pet", nome="Rex")
-        resposta = self.agendar(horario(self.segunda, 9), atendido=atendido.id)
-        self.assertEqual(resposta.status_code, 201)
-        self.assertEqual(resposta.data["atendido_nome"], "Rex")
 
     def test_status_nao_muda_por_patch(self):
         agendamento = self.criar_agendamento(horario(self.segunda, 9))
@@ -728,16 +692,13 @@ class ImagensTests(BaseTestCase):
         resposta = self.client.patch("/api/organizacao/", {"logo": imagem_png()}, format="multipart")
         self.assertIn("/media/organizacoes/", resposta.data["logo"])
 
-    def test_foto_do_usuario_e_do_atendido(self):
+    def test_foto_do_usuario(self):
         self.organizacao.logo = imagem_png()
         self.organizacao.save()
         self.entrar(self.cliente)
         resposta = self.client.patch("/api/auth/eu/", {"foto": imagem_png()}, format="multipart")
         self.assertIn("/media/usuarios/", resposta.data["foto"])
         self.assertTrue(resposta.data["organizacao"]["logo"].startswith("http://testserver/media/organizacoes/"))
-        resposta = self.client.post("/api/atendidos/", {"tipo": "pet", "nome": "Rex", "foto": imagem_png()}, format="multipart")
-        self.assertEqual(resposta.status_code, 201)
-        self.assertIn("/media/atendidos/", resposta.data["foto"])
 
     def test_horarios_livres_traz_foto_do_recurso(self):
         self.ana.foto = imagem_png()

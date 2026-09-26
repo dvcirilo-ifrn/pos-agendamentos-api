@@ -202,17 +202,16 @@ está em um grupo:
 
 | Grupo | Pode |
 |-------|------|
-| `Administrador` | editar os dados da organização; gerenciar recursos, serviços e disponibilidades; ver todos os atendidos e agendamentos; confirmar, concluir e cancelar agendamentos |
-| `Cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+| `Administrador` | editar os dados da organização; gerenciar recursos, serviços e disponibilidades; ver todos os agendamentos; confirmar, concluir e cancelar agendamentos |
+| `Cliente` | criar e cancelar seus agendamentos; avaliar agendamentos concluídos |
 
 `GET /api/auth/eu/` retorna os `grupos` e as `permissoes` do usuário
 (ex.: `api.confirmar_agendamento`), para o app mostrar só as ações permitidas.
 
 ## Imagens
 
-A organização (`logo`), os recursos (`foto`), os serviços (`imagem`),
-os atendidos (`foto`) e o usuário logado (`foto`, em `/api/auth/eu/`) podem
-ter imagem. Para enviar, use `multipart/form-data` no `POST`/`PATCH` do
+A organização (`logo`), os recursos (`foto`), os serviços (`imagem`) e o
+usuário logado (`foto`, em `/api/auth/eu/`) podem ter imagem. Para enviar, use `multipart/form-data` no `POST`/`PATCH` do
 próprio recurso. As respostas trazem a URL completa da imagem.
 Para remover, envie o campo vazio (multipart) ou `null` (JSON).
 

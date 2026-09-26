@@ -7,7 +7,6 @@ router = DefaultRouter()
 router.register("recursos", views.RecursoViewSet)
 router.register("servicos", views.ServicoViewSet)
 router.register("disponibilidades", views.DisponibilidadeViewSet)
-router.register("atendidos", views.AtendidoViewSet)
 router.register("agendamentos", views.AgendamentoViewSet)
 router.register("avaliacoes", views.AvaliacaoViewSet, basename="avaliacao")
 

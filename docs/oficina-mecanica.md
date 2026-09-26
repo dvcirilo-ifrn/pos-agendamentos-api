@@ -2,7 +2,7 @@
 
 App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
 
-Os clientes cadastram seus veículos e agendam revisões e reparos. O **administrador** da oficina gerencia os mecânicos, os serviços, os horários e a agenda.
+Os clientes agendam revisões e reparos para os seus veículos. O **administrador** da oficina gerencia os mecânicos, os serviços, os horários e a agenda.
 
 A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
 
@@ -10,7 +10,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
-| Cliente | `Cliente` | cadastra seus veículos; agenda, cancela e avalia |
+| Cliente | `Cliente` | agenda, cancela e avalia |
 | Administrador | `Administrador` | gerencia o negócio, os mecânicos, os serviços e os horários; confirma, conclui e cancela |
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
@@ -22,8 +22,7 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 | Oficina | **organização** |
 | Mecânico | **recurso** |
 | Serviços oferecidos | **serviços** |
-| Horários de atendimento de cada mecânico | **disponibilidades** |
-| Veículo | **atendido** |
+| Horários de cada mecânico | **disponibilidades** |
 | Serviço agendado | **agendamento** |
 | Avaliação do serviço agendado | **nota** e **comentário** do agendamento |
 
@@ -40,7 +39,7 @@ O app mostra "Mecânico" onde a API diz "recurso".
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
 2. Cadastrar os mecânicos (`POST /recursos/`) com foto, ex.: `{"nome": "Roberto", "bio": "Motor e suspensão"}`;
-3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os mecânicos que o realizam:
+3. Cadastrar os serviços (`POST /servicos/`), cada um com imagem e os mecânicos que o oferecem:
 
 | Serviço | Duração | Preço |
 |---------|---------|-------|
@@ -51,23 +50,12 @@ O app mostra "Mecânico" onde a API diz "recurso".
 
 4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: segunda a sexta das 08:00 às 12:00 e das 13:00 às 18:00.
 
-## 4. Veículos
+## 4. Regras
 
-Cada veículo é um **atendido** do cliente, com `tipo: "carro"` ou `tipo: "moto"` e foto.
-
-Os dados ficam em `atributos` (JSON livre). Formato adotado pelo app:
-
-```json
-{
-  "placa": "ABC1D23",
-  "marca": "Fiat",
-  "modelo": "Argo",
-  "ano": 2020,
-  "quilometragem": 45000
-}
-```
-
-Todo serviço agendado é para um veículo: o app exige o campo `atendido` ao agendar.
+- **Vagas:** cada mecânico atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
+- **Um de cada vez:** o cliente não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+- **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
+- **Qual veículo?** O app pede em `observacoes` o modelo e a placa do veículo.
 
 ## 5. Telas
 
@@ -85,9 +73,6 @@ Todo serviço agendado é para um veículo: o app exige o campo `atendido` ao ag
 
 | Tela | Endpoints |
 |------|-----------|
-| Meus veículos (lista com fotos) | `GET /atendidos/` |
-| Novo / editar veículo | `POST` e `PATCH /atendidos/` (foto em multipart, `atributos` em JSON) |
-| Remover veículo | `DELETE /atendidos/{id}/` |
 | Agendar | ver o fluxo de agendamento |
 | Próximos | `GET /agendamentos/?data_inicio=<hoje>` |
 | Histórico | `GET /agendamentos/?status=concluido` e `?status=cancelado` |
@@ -99,10 +84,9 @@ Todo serviço agendado é para um veículo: o app exige o campo `atendido` ao ag
 |------|-----------|
 | A confirmar | `GET /agendamentos/?status=solicitado` |
 | Agenda do dia | `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>`, com filtro opcional por mecânico (`recurso`) |
-| Ficha do veículo | `GET /atendidos/{id}/` |
 | Confirmar, concluir e cancelar | `POST /agendamentos/{id}/confirmar/`, `/concluir/` e `/cancelar/` |
 | Dados do negócio (nome, descrição, logo) | `PATCH /organizacao/` |
-| Mecânicos (criar, editar, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
+| Mecânicos (criar, editar, capacidade, desativar) | `POST` e `PATCH /recursos/`; "desativar" é `ativo: false` |
 | Serviços (criar, editar, desativar, imagem) | `POST` e `PATCH /servicos/` |
 | Horários | `GET`, `POST`, `PATCH` e `DELETE /disponibilidades/?recurso=<id>` |
 
@@ -110,14 +94,13 @@ Todo serviço agendado é para um veículo: o app exige o campo `atendido` ao ag
 
 ### Agendar
 
-1. **Para qual veículo?** Escolhe da lista, ou cadastra um novo;
-2. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
-3. **Com quem?** Um mecânico específico ou "qualquer um";
-4. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por mecânico;
-5. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `atendido`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "barulho na suspensão dianteira");
-6. Aparece em "Próximos" como **solicitado**.
+1. **Qual serviço?** `GET /servicos/`, com imagem, duração e preço;
+2. **Com quem?** Um mecânico específico ou "qualquer um";
+3. **Quando?** Escolhe o dia e consulta `GET /horarios-livres/?servico=<id>&data=<dia>` (com `&recurso=<id>` se escolheu alguém). Mostra os horários agrupados por mecânico;
+4. **Confirmação:** `POST /agendamentos/` com `servico`, `recurso`, `inicio` (um dos horários retornados) e `observacoes` opcional (ex.: "Fiat Argo ABC1D23: barulho na suspensão dianteira");
+5. Aparece em "Próximos" como **solicitado**.
 
-Se o horário for ocupado antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
+Se a vaga acabar antes, a API responde **400** em `inicio`. O app mostra a mensagem e volta à escolha do horário.
 
 ### Ciclo de vida
 
@@ -139,7 +122,6 @@ Em um serviço agendado `concluido` ainda sem `nota`, o app mostra "Avaliar": um
 | Botão "Concluir" | `api.concluir_agendamento` e status `confirmado` |
 | Botão "Cancelar" | `api.cancelar_agendamento` e status `solicitado` ou `confirmado` |
 | Botão "Avaliar" | `api.avaliar_agendamento`, status `concluido` e `nota` vazia |
-| Menu "Meus veículos" | `api.add_atendido` |
 | Menu "Agendar" | `api.add_agendamento` |
 | Menu "Administração" | `api.change_organizacao` |
 
@@ -159,11 +141,10 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 
 - [ ] Cadastro, login, renovação automática do token e logout;
 - [ ] Logo do negócio e foto do usuário;
-- [ ] Meus veículos: cadastro com foto e atributos;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem mecânico escolhido;
 - [ ] Próximos e histórico, com paginação;
 - [ ] Administrador: a confirmar, agenda do dia, confirmar, concluir e cancelar;
-- [ ] Administrador: dados do negócio, mecânicos, serviços e horários, com envio de imagens;
+- [ ] Administrador: dados do negócio, mecânicos (com capacidade), serviços e horários, com envio de imagens;
 - [ ] Avaliação e avaliações no perfil do mecânico;
 - [ ] Interface guiada por `permissoes`, sem testar o nome do grupo;
 - [ ] Tratamento dos erros 400, 401, 403, 404 e 429.

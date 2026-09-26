@@ -11,7 +11,6 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from .models import (
     Agendamento,
-    Atendido,
     Disponibilidade,
     Organizacao,
     Recurso,
@@ -19,7 +18,6 @@ from .models import (
 )
 from .serializers import (
     AgendamentoSerializer,
-    AtendidoSerializer,
     AvaliacaoSerializer,
     CadastroSerializer,
     DisponibilidadeSerializer,
@@ -200,36 +198,13 @@ class DisponibilidadeViewSet(viewsets.ModelViewSet):
         return disponibilidades
 
 
-class AtendidoViewSet(viewsets.ModelViewSet):
-    """
-    Quem ou o que é atendido, quando não é o próprio cliente (pet, carro, filho...).
-
-    Alterar exige as permissões `api.add/change/delete_atendido` (grupo Cliente).
-    Quem não tem `api.view_atendido` (ex.: clientes) vê apenas os seus.
-    """
-
-    queryset = Atendido.objects.all()
-    serializer_class = AtendidoSerializer
-    permission_classes = [DjangoModelPermissions]
-    filterset_fields = ["tipo"]
-
-    def get_queryset(self):
-        atendidos = Atendido.objects.filter(organizacao_id=self.request.user.organizacao_id)
-        if not self.request.user.has_perm("api.view_atendido"):
-            atendidos = atendidos.filter(dono=self.request.user)
-        return atendidos
-
-    def perform_create(self, serializer):
-        serializer.save(organizacao_id=self.request.user.organizacao_id, dono=self.request.user)
-
-
 class AgendamentoFilter(django_filters.FilterSet):
     data_inicio = django_filters.DateFilter(field_name="inicio", lookup_expr="date__gte")
     data_fim = django_filters.DateFilter(field_name="inicio", lookup_expr="date__lte")
 
     class Meta:
         model = Agendamento
-        fields = ["status", "recurso", "servico", "atendido", "data_inicio", "data_fim"]
+        fields = ["status", "recurso", "servico", "data_inicio", "data_fim"]
 
 
 class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
@@ -241,9 +216,8 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
 
     Regras ao criar:
     - o recurso precisa realizar o serviço;
-    - o atendido (opcional) precisa ser do próprio cliente;
-    - a mesma pessoa (o cliente ou o atendido) não pode ter dois agendamentos
-      ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+    - o cliente não pode ter dois agendamentos ativos (`solicitado` ou
+      `confirmado`) em horários que se sobrepõem;
     - o recurso precisa ter vaga no horário: ele atende até `capacidade`
       agendamentos ativos ao mesmo tempo.
 
@@ -265,7 +239,7 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
         )
         if not self.request.user.has_perm("api.view_agendamento"):
             agendamentos = agendamentos.filter(cliente=self.request.user)
-        return agendamentos.select_related("servico", "recurso", "cliente", "atendido")
+        return agendamentos.select_related("servico", "recurso", "cliente")
 
     def perform_create(self, serializer):
         serializer.save(
