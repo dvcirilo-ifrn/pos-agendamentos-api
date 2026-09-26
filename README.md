@@ -246,16 +246,20 @@ Troque `confirmar` por `concluir` ou `cancelar` conforme a ação.
 
 ### Avaliar
 
+O cliente avalia o próprio agendamento, depois de `concluido`, uma única vez:
+
 ```js
-await fetch(`${API}/avaliacoes/`, {
+await fetch(`${API}/agendamentos/${id}/avaliar/`, {
   method: "POST",
   headers: {
     Authorization: `Bearer ${access}`,
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ agendamento: 1, nota: 5, comentario: "Excelente!" }),
+  body: JSON.stringify({ nota: 5, comentario: "Excelente!" }),
 });
 ```
+
+As avaliações ficam em `GET /avaliacoes/`, visíveis para todos da organização. Use `?profissional=<id>` para ver as de um profissional.
 
 ### Enviar uma imagem
 

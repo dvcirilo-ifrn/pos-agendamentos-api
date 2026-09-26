@@ -11,7 +11,6 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import (
     Agendamento,
     Atendido,
-    Avaliacao,
     Disponibilidade,
     Organizacao,
     Profissional,
@@ -208,14 +207,13 @@ class AgendamentoSerializer(serializers.ModelSerializer):
             "fim",
             "status",
             "observacoes",
+            "nota",
+            "comentario",
             "criado_em",
         ]
-        read_only_fields = ["cliente", "status", "criado_em"]
+        read_only_fields = ["cliente", "fim", "status", "nota", "comentario", "criado_em"]
         extra_kwargs = {
-            "fim": {
-                "required": False,
-                "help_text": "Opcional. Se omitido, é calculado pela duração do serviço.",
-            },
+            "fim": {"help_text": "Calculado pela duração do serviço."},
             "atendido": {"help_text": "Opcional. Quem ou o que será atendido (deve ser seu)."},
         }
 
@@ -245,10 +243,7 @@ class AgendamentoSerializer(serializers.ModelSerializer):
                 {"profissional": "Este profissional não realiza este serviço."}
             )
 
-        if "fim" not in dados:
-            dados["fim"] = inicio + timedelta(minutes=servico.duracao_min)
-        if dados["fim"] <= inicio:
-            raise serializers.ValidationError({"fim": "Deve ser depois do início."})
+        dados["fim"] = inicio + timedelta(minutes=servico.duracao_min)
 
         if inicio <= timezone.now():
             raise serializers.ValidationError({"inicio": "Não é possível agendar no passado."})
@@ -261,24 +256,27 @@ class AgendamentoSerializer(serializers.ModelSerializer):
 
 
 class AvaliacaoSerializer(serializers.ModelSerializer):
-    profissional = serializers.IntegerField(source="agendamento.profissional_id", read_only=True)
-    cliente_nome = serializers.CharField(source="agendamento.cliente.first_name", read_only=True)
+    cliente_nome = serializers.CharField(source="cliente.first_name", read_only=True)
+    servico_nome = serializers.CharField(source="servico.nome", read_only=True)
+    profissional_nome = serializers.CharField(source="profissional.nome", read_only=True)
 
     class Meta:
-        model = Avaliacao
-        fields = ["id", "agendamento", "profissional", "nota", "comentario", "cliente_nome", "criado_em"]
-        read_only_fields = ["criado_em"]
+        model = Agendamento
+        fields = [
+            "id",
+            "nota",
+            "comentario",
+            "cliente_nome",
+            "servico",
+            "servico_nome",
+            "profissional",
+            "profissional_nome",
+            "inicio",
+        ]
+        read_only_fields = ["servico", "profissional", "inicio"]
         extra_kwargs = {
-            "nota": {"help_text": "De 1 a 5."},
+            "nota": {"required": True, "allow_null": False, "help_text": "De 1 a 5."},
         }
-
-    def validate_agendamento(self, agendamento):
-        request = self.context["request"]
-        if agendamento.organizacao_id != request.user.organizacao_id or agendamento.cliente != request.user:
-            raise serializers.ValidationError("Agendamento não encontrado.")
-        if agendamento.status != Agendamento.CONCLUIDO:
-            raise serializers.ValidationError("Só é possível avaliar agendamentos concluídos.")
-        return agendamento
 
 
 class HorariosLivresParametrosSerializer(serializers.Serializer):

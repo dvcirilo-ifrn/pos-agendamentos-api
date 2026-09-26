@@ -4,7 +4,6 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from .models import (
     Agendamento,
     Atendido,
-    Avaliacao,
     Disponibilidade,
     Organizacao,
     Profissional,
@@ -62,13 +61,7 @@ class DisponibilidadeAdmin(admin.ModelAdmin):
 
 @admin.register(Agendamento)
 class AgendamentoAdmin(admin.ModelAdmin):
-    list_display = ["inicio", "servico", "profissional", "cliente", "status"]
+    list_display = ["inicio", "servico", "profissional", "cliente", "status", "nota"]
     list_filter = ["organizacao", "status", "profissional"]
     search_fields = ["cliente__email", "servico__nome", "profissional__nome"]
     date_hierarchy = "inicio"
-
-
-@admin.register(Avaliacao)
-class AvaliacaoAdmin(admin.ModelAdmin):
-    list_display = ["agendamento", "nota", "criado_em"]
-    list_filter = ["nota"]

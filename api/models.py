@@ -154,9 +154,6 @@ class Atendido(models.Model):
 
     class Meta:
         ordering = ["nome"]
-        permissions = [
-            ("ver_todos_atendidos", "Pode ver os atendidos de todos os clientes"),
-        ]
 
     def __str__(self):
         return f"{self.nome} ({self.tipo})"
@@ -242,16 +239,22 @@ class Agendamento(models.Model):
     fim = models.DateTimeField()
     status = models.CharField(max_length=10, choices=STATUS, default=SOLICITADO)
     observacoes = models.TextField(blank=True)
+    nota = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    comentario = models.TextField(blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["inicio"]
         permissions = [
-            ("ver_todos_agendamentos", "Pode ver os agendamentos de todos os clientes"),
             ("confirmar_agendamento", "Pode confirmar agendamentos"),
             ("concluir_agendamento", "Pode concluir agendamentos"),
             ("cancelar_agendamento", "Pode cancelar agendamentos"),
+            ("avaliar_agendamento", "Pode avaliar agendamentos"),
         ]
 
     def __str__(self):
@@ -259,25 +262,3 @@ class Agendamento(models.Model):
 
     def pode_mudar_para(self, novo_status):
         return novo_status in self.TRANSICOES[self.status]
-
-
-class Avaliacao(models.Model):
-    agendamento = models.OneToOneField(
-        Agendamento,
-        on_delete=models.CASCADE,
-        related_name="avaliacao",
-    )
-    nota = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(5)]
-    )
-    comentario = models.TextField(blank=True)
-    criado_em = models.DateTimeField(auto_now_add=True)
-    atualizado_em = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name = "avaliação"
-        verbose_name_plural = "avaliações"
-        ordering = ["-criado_em"]
-
-    def __str__(self):
-        return f"{self.agendamento} - nota {self.nota}"

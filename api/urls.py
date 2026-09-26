@@ -9,7 +9,7 @@ router.register("servicos", views.ServicoViewSet)
 router.register("disponibilidades", views.DisponibilidadeViewSet)
 router.register("atendidos", views.AtendidoViewSet)
 router.register("agendamentos", views.AgendamentoViewSet)
-router.register("avaliacoes", views.AvaliacaoViewSet)
+router.register("avaliacoes", views.AvaliacaoViewSet, basename="avaliacao")
 
 app_name = "api"
 urlpatterns = [

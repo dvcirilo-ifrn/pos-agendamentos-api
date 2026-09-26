@@ -14,7 +14,6 @@ from rest_framework.test import APITestCase
 from .models import (
     Agendamento,
     Atendido,
-    Avaliacao,
     Disponibilidade,
     Organizacao,
     Profissional,
@@ -283,7 +282,6 @@ class PermissoesTests(BaseTestCase):
         self.entrar(self.cliente)
         self.assertEqual(self.client.post("/api/profissionais/", {"nome": "X"}, format="json").status_code, 403)
         self.assertEqual(self.client.patch(f"/api/servicos/{self.rapido.id}/", {"preco": "1.00"}, format="json").status_code, 403)
-        self.assertEqual(self.client.delete(f"/api/profissionais/{self.carla.id}/").status_code, 403)
         self.entrar(self.equipe)
         self.assertEqual(self.client.post("/api/profissionais/", {"nome": "X"}, format="json").status_code, 201)
         self.assertEqual(self.client.patch(f"/api/servicos/{self.rapido.id}/", {"preco": "1.00"}, format="json").status_code, 200)
@@ -333,7 +331,7 @@ class PermissoesTests(BaseTestCase):
         recepcao = Group.objects.create(name="Recepção")
         recepcao.permissions.add(
             Permission.objects.get(codename="confirmar_agendamento"),
-            Permission.objects.get(codename="ver_todos_agendamentos"),
+            Permission.objects.get(codename="view_agendamento"),
         )
         recepcionista = self.criar_usuario(self.organizacao, "recepcao@exemplo.com", "Recepção")
         agendamento = self.criar_agendamento(horario(self.segunda, 9))
@@ -342,11 +340,12 @@ class PermissoesTests(BaseTestCase):
         self.assertEqual(self.client.post(f"/api/agendamentos/{agendamento.id}/concluir/").status_code, 403)
         self.assertEqual(self.client.post("/api/profissionais/", {"nome": "X"}, format="json").status_code, 403)
 
-    def test_nao_exclui_profissional_com_agendamentos(self):
+    def test_profissionais_e_servicos_nao_sao_excluidos(self):
         self.entrar(self.dono)
-        resposta = self.client.delete(f"/api/profissionais/{self.ana.id}/")
-        self.assertEqual(resposta.status_code, 400)
-        self.assertTrue(Profissional.objects.filter(id=self.ana.id).exists())
+        self.assertIn(self.client.delete(f"/api/profissionais/{self.carla.id}/").status_code, [403, 405])
+        self.assertIn(self.client.delete(f"/api/servicos/{self.retorno.id}/").status_code, [403, 405])
+        self.assertTrue(Profissional.objects.filter(id=self.carla.id).exists())
+        self.assertTrue(Servico.objects.filter(id=self.retorno.id).exists())
 
 
 class AgendamentoTests(BaseTestCase):
@@ -368,6 +367,12 @@ class AgendamentoTests(BaseTestCase):
         resposta = self.agendar(horario(self.segunda, 9, 15))
         self.assertEqual(resposta.status_code, 400)
         self.assertIn("inicio", resposta.data)
+
+    def test_fim_enviado_e_ignorado(self):
+        inicio = horario(self.segunda, 9)
+        resposta = self.agendar(inicio, fim=(inicio + timedelta(hours=3)).isoformat())
+        self.assertEqual(resposta.status_code, 201)
+        self.assertEqual(Agendamento.objects.get(id=resposta.data["id"]).fim, horario(self.segunda, 9, 30))
 
     def test_horarios_encostados_nao_se_sobrepoem(self):
         self.criar_agendamento(horario(self.segunda, 9))
@@ -467,14 +472,16 @@ class AvaliacaoTests(BaseTestCase):
         self.agendamento = self.criar_agendamento(horario(self.segunda, 9), status=Agendamento.CONCLUIDO)
 
     def avaliar(self, agendamento, nota=5):
-        dados = {"agendamento": agendamento.id, "nota": nota, "comentario": "Ótimo"}
-        return self.client.post("/api/avaliacoes/", dados, format="json")
+        dados = {"nota": nota, "comentario": "Ótimo"}
+        return self.client.post(f"/api/agendamentos/{agendamento.id}/avaliar/", dados, format="json")
 
     def test_avalia_concluido(self):
         self.entrar(self.cliente)
         resposta = self.avaliar(self.agendamento)
-        self.assertEqual(resposta.status_code, 201)
-        self.assertEqual(resposta.data["profissional"], self.ana.id)
+        self.assertEqual(resposta.status_code, 200)
+        self.agendamento.refresh_from_db()
+        self.assertEqual(self.agendamento.nota, 5)
+        self.assertEqual(self.agendamento.comentario, "Ótimo")
 
     def test_nao_avalia_nao_concluido(self):
         pendente = self.criar_agendamento(horario(self.segunda, 10))
@@ -484,27 +491,60 @@ class AvaliacaoTests(BaseTestCase):
     def test_uma_avaliacao_por_agendamento(self):
         self.entrar(self.cliente)
         self.avaliar(self.agendamento)
-        self.assertEqual(self.avaliar(self.agendamento).status_code, 400)
+        self.assertEqual(self.avaliar(self.agendamento, nota=1).status_code, 400)
+        self.agendamento.refresh_from_db()
+        self.assertEqual(self.agendamento.nota, 5)
 
     def test_nota_entre_1_e_5(self):
         self.entrar(self.cliente)
         self.assertEqual(self.avaliar(self.agendamento, nota=6).status_code, 400)
         self.assertEqual(self.avaliar(self.agendamento, nota=0).status_code, 400)
 
+    def test_nota_obrigatoria(self):
+        self.entrar(self.cliente)
+        resposta = self.client.post(f"/api/agendamentos/{self.agendamento.id}/avaliar/", {}, format="json")
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("nota", resposta.data)
+
     def test_nao_avalia_agendamento_de_outro_cliente(self):
         outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
         self.entrar(outro)
-        self.assertEqual(self.avaliar(self.agendamento).status_code, 400)
+        self.assertEqual(self.avaliar(self.agendamento).status_code, 404)
 
     def test_equipe_nao_avalia(self):
         self.entrar(self.equipe)
         self.assertEqual(self.avaliar(self.agendamento).status_code, 403)
 
-    def test_lista_por_profissional(self):
-        avaliacao = Avaliacao.objects.create(agendamento=self.agendamento, nota=4)
+    def test_nota_nao_muda_por_criacao(self):
         self.entrar(self.cliente)
-        self.assertIn(avaliacao.id, ids(self.client.get("/api/avaliacoes/", {"profissional": self.ana.id})))
-        self.assertNotIn(avaliacao.id, ids(self.client.get("/api/avaliacoes/", {"profissional": self.bruno.id})))
+        resposta = self.agendar(horario(self.segunda, 11), nota=5)
+        self.assertIsNone(Agendamento.objects.get(id=resposta.data["id"]).nota)
+
+    def test_lista_avaliacoes_por_profissional(self):
+        self.agendamento.nota = 4
+        self.agendamento.save()
+        outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
+        self.entrar(outro)
+        resposta = self.client.get("/api/avaliacoes/", {"profissional": self.ana.id})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn(self.agendamento.id, ids(resposta))
+        self.assertEqual(resposta.data["results"][0]["profissional_nome"], "Ana Souza")
+        self.assertNotIn(self.agendamento.id, ids(self.client.get("/api/avaliacoes/", {"profissional": self.bruno.id})))
+
+    def test_lista_apenas_agendamentos_avaliados(self):
+        self.entrar(self.cliente)
+        self.assertNotIn(self.agendamento.id, ids(self.client.get("/api/avaliacoes/")))
+
+    def test_avaliacoes_sao_somente_leitura(self):
+        self.entrar(self.cliente)
+        self.assertEqual(self.client.post("/api/avaliacoes/", {"nota": 5}, format="json").status_code, 405)
+
+    def test_avaliacoes_de_outra_organizacao_nao_aparecem(self):
+        self.agendamento.nota = 4
+        self.agendamento.save()
+        outra = Organizacao.objects.create(nome="Outra", slug="outra")
+        self.entrar(self.criar_usuario(outra, "dono@outra.com", "Dono"))
+        self.assertEqual(ids(self.client.get("/api/avaliacoes/")), [])
 
 
 class HorariosLivresTests(BaseTestCase):
