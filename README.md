@@ -40,6 +40,8 @@ Lá estão todos os endpoints, os campos, os filtros e as regras de cada um. Cli
     - `uv run python manage.py createsuperuser`
 - Rode o servidor:
     - `uv run python manage.py runserver`
+- Rode os testes (opcional):
+    - `uv run python manage.py test`
 
 ### Dados de exemplo
 
@@ -310,7 +312,7 @@ O deploy usa Docker:
 
 - `Dockerfile` e `entrypoint.sh`: imagem com Gunicorn, que aplica as migrações e o `collectstatic` ao iniciar;
 - `compose.yaml`: serviços `db` (PostgreSQL), `redis` (cache do limite de requisições) e `web` (a API). O Gunicorn escuta em um *socket* (`SOCKET_DIR/agendamentos.sock`) para ser usado por um proxy reverso (ex.: nginx);
-- `.github/workflows/main.yml`: a cada *push* no *branch* `main`, gera a imagem no GitHub Container Registry e faz o deploy por SSH, se os *secrets* do servidor estiverem configurados.
+- `.github/workflows/main.yml`: a cada *push* no *branch* `main`, roda os testes e, se passarem, gera a imagem no GitHub Container Registry e faz o deploy por SSH, se os *secrets* do servidor estiverem configurados.
 
 No servidor, crie o `.env` a partir do `.env.example` com `DEBUG=False` e rode:
 
