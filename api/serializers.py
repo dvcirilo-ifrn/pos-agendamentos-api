@@ -118,9 +118,10 @@ class EuSerializer(serializers.ModelSerializer):
 class ProfissionalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profissional
-        fields = ["id", "nome", "bio", "foto", "ativo", "usuario", "servicos"]
+        fields = ["id", "nome", "bio", "foto", "capacidade", "ativo", "usuario", "servicos"]
         read_only_fields = ["servicos"]
         extra_kwargs = {
+            "capacidade": {"help_text": "Quantos agendamentos o profissional atende ao mesmo tempo (padrão: 1)."},
             "foto": {"allow_null": True, "help_text": AJUDA_IMAGEM},
             "usuario": {"help_text": "Usuário da equipe ligado a este profissional (opcional)."},
         }
@@ -248,9 +249,21 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         if inicio <= timezone.now():
             raise serializers.ValidationError({"inicio": "Não é possível agendar no passado."})
 
+        cliente = self.context["request"].user
+        atendido = dados.get("atendido")
+        if Agendamento.objects.filter(
+            cliente=cliente,
+            atendido=atendido,
+            status__in=Agendamento.STATUS_ATIVOS,
+            inicio__lt=dados["fim"],
+            fim__gt=inicio,
+        ).exists():
+            quem = atendido.nome if atendido else "Você"
+            raise serializers.ValidationError({"inicio": f"{quem} já tem um agendamento neste horário."})
+
         if profissional.tem_conflito(inicio, dados["fim"]):
             raise serializers.ValidationError(
-                {"inicio": "O profissional já tem um agendamento neste horário."}
+                {"inicio": "O profissional não tem vaga neste horário."}
             )
         return dados
 

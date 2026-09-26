@@ -59,6 +59,7 @@ class Profissional(models.Model):
     nome = models.CharField(max_length=100)
     bio = models.TextField(blank=True)
     foto = models.ImageField(upload_to="profissionais/", blank=True)
+    capacidade = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     ativo = models.BooleanField(default=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
@@ -70,12 +71,26 @@ class Profissional(models.Model):
     def __str__(self):
         return self.nome
 
+    def agendamentos_ativos(self, inicio, fim):
+        return list(
+            self.agendamentos.filter(
+                status__in=Agendamento.STATUS_ATIVOS,
+                inicio__lt=fim,
+                fim__gt=inicio,
+            ).values_list("inicio", "fim")
+        )
+
+    def esta_lotado(self, ocupados, inicio, fim):
+        sobrepostos = [(o_inicio, o_fim) for o_inicio, o_fim in ocupados if o_inicio < fim and o_fim > inicio]
+        momentos = [inicio] + [o_inicio for o_inicio, o_fim in sobrepostos if o_inicio > inicio]
+        simultaneos = max(
+            sum(1 for o_inicio, o_fim in sobrepostos if o_inicio <= momento < o_fim)
+            for momento in momentos
+        )
+        return simultaneos >= self.capacidade
+
     def tem_conflito(self, inicio, fim):
-        return self.agendamentos.filter(
-            status__in=Agendamento.STATUS_ATIVOS,
-            inicio__lt=fim,
-            fim__gt=inicio,
-        ).exists()
+        return self.esta_lotado(self.agendamentos_ativos(inicio, fim), inicio, fim)
 
     def horarios_livres(self, servico, data):
         fuso = timezone.get_current_timezone()
@@ -85,13 +100,7 @@ class Profissional(models.Model):
 
         inicio_do_dia = datetime.combine(data, datetime.min.time(), tzinfo=fuso)
         fim_do_dia = inicio_do_dia + timedelta(days=1)
-        ocupados = list(
-            self.agendamentos.filter(
-                status__in=Agendamento.STATUS_ATIVOS,
-                inicio__lt=fim_do_dia,
-                fim__gt=inicio_do_dia,
-            ).values_list("inicio", "fim")
-        )
+        ocupados = self.agendamentos_ativos(inicio_do_dia, fim_do_dia)
 
         horarios = set()
         for disponibilidade in self.disponibilidades.filter(dia_semana=data.weekday()):
@@ -99,8 +108,7 @@ class Profissional(models.Model):
             limite = datetime.combine(data, disponibilidade.hora_fim, tzinfo=fuso)
             while inicio + duracao <= limite:
                 fim = inicio + duracao
-                ocupado = any(o_inicio < fim and o_fim > inicio for o_inicio, o_fim in ocupados)
-                if inicio > agora and not ocupado:
+                if inicio > agora and not self.esta_lotado(ocupados, inicio, fim):
                     horarios.add(inicio)
                 inicio += intervalo
         return sorted(horarios)

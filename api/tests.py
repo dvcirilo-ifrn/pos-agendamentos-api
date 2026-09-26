@@ -385,8 +385,29 @@ class AgendamentoTests(BaseTestCase):
         self.assertEqual(self.agendar(horario(self.segunda, 9, 30)).status_code, 201)
         self.assertEqual(self.agendar(horario(self.segunda, 8, 30)).status_code, 201)
 
-    def test_outro_profissional_no_mesmo_horario(self):
+    def test_outro_cliente_com_outro_profissional_no_mesmo_horario(self):
+        outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
+        self.criar_agendamento(horario(self.segunda, 9), cliente=outro)
+        self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.bruno).status_code, 201)
+
+    def test_cliente_nao_tem_dois_agendamentos_ao_mesmo_tempo(self):
         self.criar_agendamento(horario(self.segunda, 9))
+        resposta = self.agendar(horario(self.segunda, 9, 15), profissional=self.bruno)
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("inicio", resposta.data)
+
+    def test_cliente_agenda_atendidos_diferentes_ao_mesmo_tempo(self):
+        filho = Atendido.objects.create(organizacao=self.organizacao, dono=self.cliente, tipo="filho", nome="João")
+        filha = Atendido.objects.create(organizacao=self.organizacao, dono=self.cliente, tipo="filho", nome="Maria")
+        self.assertEqual(self.agendar(horario(self.segunda, 9), atendido=filho.id).status_code, 201)
+        self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.bruno, atendido=filha.id).status_code, 201)
+        self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.carla).status_code, 201)
+        resposta = self.agendar(horario(self.segunda, 9), profissional=self.carla, atendido=filho.id)
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("João", resposta.data["inicio"][0])
+
+    def test_agendamento_cancelado_do_cliente_nao_bloqueia(self):
+        self.criar_agendamento(horario(self.segunda, 9), status=Agendamento.CANCELADO)
         self.assertEqual(self.agendar(horario(self.segunda, 9), profissional=self.bruno).status_code, 201)
 
     def test_agendamento_cancelado_nao_bloqueia(self):
@@ -433,6 +454,53 @@ class AgendamentoTests(BaseTestCase):
         self.assertTrue(all(item["status"] == "cancelado" for item in resposta.data["results"]))
         resposta = self.client.get("/api/agendamentos/", {"profissional": self.bruno.id, "data_inicio": self.segunda})
         self.assertEqual(ids(resposta), [])
+
+
+class CapacidadeTests(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.ana.capacidade = 2
+        self.ana.save()
+        self.outro = self.criar_usuario(self.organizacao, "outro@exemplo.com", "Cliente")
+        self.terceiro = self.criar_usuario(self.organizacao, "terceiro@exemplo.com", "Cliente")
+
+    def horarios_da_ana(self):
+        self.entrar(self.cliente)
+        resposta = self.client.get(
+            "/api/horarios-livres/", {"servico": self.rapido.id, "data": self.segunda, "profissional": self.ana.id}
+        )
+        return [timezone.localtime(datetime.fromisoformat(h)).strftime("%H:%M") for h in resposta.data[0]["horarios"]]
+
+    def test_aceita_ate_a_capacidade(self):
+        self.criar_agendamento(horario(self.segunda, 9), cliente=self.outro)
+        self.entrar(self.cliente)
+        self.assertEqual(self.agendar(horario(self.segunda, 9)).status_code, 201)
+        self.entrar(self.terceiro)
+        resposta = self.agendar(horario(self.segunda, 9))
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("inicio", resposta.data)
+
+    def test_horarios_livres_considera_a_capacidade(self):
+        self.criar_agendamento(horario(self.segunda, 9), cliente=self.outro)
+        self.assertIn("09:00", self.horarios_da_ana())
+        self.criar_agendamento(horario(self.segunda, 9), cliente=self.terceiro)
+        self.assertNotIn("09:00", self.horarios_da_ana())
+        self.assertNotIn("08:45", self.horarios_da_ana())
+        self.assertIn("09:30", self.horarios_da_ana())
+
+    def test_conta_apenas_quem_esta_ao_mesmo_tempo(self):
+        self.criar_agendamento(horario(self.segunda, 9), cliente=self.outro)
+        self.criar_agendamento(horario(self.segunda, 9, 30), cliente=self.terceiro)
+        self.entrar(self.cliente)
+        self.assertEqual(self.agendar(horario(self.segunda, 9, 15)).status_code, 201)
+        self.assertNotIn("09:15", self.horarios_da_ana())
+
+    def test_capacidade_editavel_pelo_dono(self):
+        self.entrar(self.dono)
+        resposta = self.client.patch(f"/api/profissionais/{self.bruno.id}/", {"capacidade": 30}, format="json")
+        self.assertEqual(resposta.data["capacidade"], 30)
+        resposta = self.client.patch(f"/api/profissionais/{self.bruno.id}/", {"capacidade": 0}, format="json")
+        self.assertEqual(resposta.status_code, 400)
 
 
 class StatusTests(BaseTestCase):

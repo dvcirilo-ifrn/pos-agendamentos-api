@@ -6,16 +6,20 @@ Uma única API genérica de agendamentos, usada por várias equipes ao mesmo tem
 
 ## Ideias de clientes
 
-- Barbearia: agendamento de cortes e barba com o barbeiro preferido.
-- Clínica Veterinária: consultas e vacinas para os pets cadastrados pelo tutor.
-- Consultório Médico: marcação de consultas com clínicos e especialistas.
-- Psicologia: agendamento de sessões de terapia com o psicólogo.
-- Oficina Mecânica: revisões e reparos agendados para o veículo do cliente.
-- Salão de Beleza: horários para cabelo, manicure e maquiagem.
-- Estúdio de Tatuagem: sessões com o tatuador escolhido.
-- Personal Trainer: treinos individuais marcados com o profissional.
-- Aulas Particulares: aulas de reforço para os filhos com professores.
-- Clínica Odontológica: consultas e limpezas com o dentista.
+Cada ideia tem uma especificação completa do app (perfis, telas, fluxos e endpoints usados) na pasta `docs/`:
+
+- [Barbearia](docs/barbearia.md): agendamento de cortes e barba com o barbeiro preferido.
+- [Clínica Veterinária](docs/clinica-veterinaria.md): consultas e vacinas para os pets cadastrados pelo tutor.
+- [Consultório Médico](docs/consultorio-medico.md): marcação de consultas com clínicos e especialistas.
+- [Psicologia](docs/psicologia.md): agendamento de sessões de terapia com o psicólogo.
+- [Oficina Mecânica](docs/oficina-mecanica.md): revisões e reparos agendados para o veículo do cliente.
+- [Salão de Beleza](docs/salao-de-beleza.md): horários para cabelo, manicure e maquiagem.
+- [Estúdio de Tatuagem](docs/estudio-de-tatuagem.md): sessões com o tatuador escolhido.
+- [Personal Trainer](docs/personal-trainer.md): treinos individuais marcados com o profissional.
+- [Aulas Particulares](docs/aulas-particulares.md): aulas de reforço para os filhos com professores.
+- [Clínica Odontológica](docs/clinica-odontologica.md): consultas e limpezas com o dentista.
+- [Escola de Natação](docs/escola-de-natacao.md): aulas para adultos e crianças; usa todos os recursos da API.
+- [Laboratório de Informática](docs/laboratorio-de-informatica.md): reserva de lugares nos computadores do laboratório, usando a `capacidade` do profissional.
 
 ## Documentação
 
@@ -302,7 +306,7 @@ if (resposta.ok) {
 ## Paginação e erros
 
 - As listas são paginadas em 20 itens: `{"count", "next", "previous", "results"}`. Use `?page=2`;
-- **400**: erro de validação, ex.: `{"inicio": ["O profissional já tem um agendamento neste horário."]}`;
+- **400**: erro de validação, ex.: `{"inicio": ["O profissional não tem vaga neste horário."]}`;
 - **401**: token ausente, inválido ou expirado;
 - **403**: você não tem permissão para a ação;
 - **404**: o objeto não existe na sua organização;

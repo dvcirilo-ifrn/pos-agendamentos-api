@@ -124,6 +124,10 @@ class ProfissionalViewSet(
     Criar e editar exige as permissões `api.add_profissional` e
     `api.change_profissional` (grupos Dono e Equipe). Não há exclusão:
     use `ativo: false`. Quem não pode editar vê apenas os profissionais ativos.
+
+    `capacidade` é quantos agendamentos o profissional atende ao mesmo tempo:
+    1 para um atendimento individual, ou mais para aulas em grupo, salas e
+    laboratórios.
     """
 
     queryset = Profissional.objects.all()
@@ -237,8 +241,10 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
     Regras ao criar:
     - o profissional precisa realizar o serviço;
     - o atendido (opcional) precisa ser do próprio cliente;
-    - o horário não pode coincidir com outro agendamento ativo
-      (`solicitado` ou `confirmado`) do profissional.
+    - a mesma pessoa (o cliente ou o atendido) não pode ter dois agendamentos
+      ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
+    - o profissional precisa ter vaga no horário: ele atende até `capacidade`
+      agendamentos ativos ao mesmo tempo.
 
     Use `/api/horarios-livres/` para descobrir os horários disponíveis.
     O status muda apenas pelas ações `confirmar`, `concluir` e `cancelar`.

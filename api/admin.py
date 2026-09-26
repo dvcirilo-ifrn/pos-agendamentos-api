@@ -33,7 +33,7 @@ class OrganizacaoAdmin(admin.ModelAdmin):
 
 @admin.register(Profissional)
 class ProfissionalAdmin(admin.ModelAdmin):
-    list_display = ["nome", "organizacao", "ativo"]
+    list_display = ["nome", "organizacao", "capacidade", "ativo"]
     list_filter = ["organizacao", "ativo"]
     search_fields = ["nome"]
 
