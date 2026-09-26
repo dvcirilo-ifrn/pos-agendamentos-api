@@ -90,15 +90,25 @@ class RenovarView(TokenRefreshView):
     pass
 
 
-@extend_schema(
-    summary="Usuário logado",
-    description="Dados do usuário logado, seu papel e a organização do token.",
-    responses=EuSerializer,
+@extend_schema_view(
+    get=extend_schema(
+        summary="Usuário logado",
+        description="Dados do usuário logado, seu papel e a organização do token.",
+    ),
+    patch=extend_schema(
+        summary="Editar meu perfil",
+        description=(
+            "Altera o `nome` e a `foto` do usuário logado.\n\n"
+            "Para enviar a foto, use `multipart/form-data`."
+        ),
+    ),
 )
-class EuView(APIView):
-    def get(self, request):
-        serializer = EuSerializer(request.user, context={"request": request})
-        return Response(serializer.data)
+class EuView(generics.RetrieveUpdateAPIView):
+    serializer_class = EuSerializer
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        return self.request.user
 
 
 @extend_schema_view(
@@ -384,7 +394,8 @@ class HorariosLivresView(APIView):
             }
             for profissional in profissionais
         ]
-        return Response(HorariosLivresSerializer(resultado, many=True).data)
+        serializer = HorariosLivresSerializer(resultado, many=True, context={"request": request})
+        return Response(serializer.data)
 
 
 class AvaliacaoFilter(django_filters.FilterSet):

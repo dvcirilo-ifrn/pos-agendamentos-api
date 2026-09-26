@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from .models import (
     Agendamento,
@@ -8,8 +9,14 @@ from .models import (
     Organizacao,
     Profissional,
     Servico,
+    User,
     Vinculo,
 )
+
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    fieldsets = BaseUserAdmin.fieldsets + (("Foto", {"fields": ["foto"]}),)
 
 
 class VinculoInline(admin.TabularInline):

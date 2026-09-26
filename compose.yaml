@@ -20,6 +20,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ${SERVER_STATIC_ROOT}:/app/staticfiles
+      - ${SERVER_MEDIA_ROOT}:/app/media
       - ${SOCKET_DIR}:/run/sockets
     env_file:
       - .env

@@ -1,0 +1,20 @@
+meta {
+  name: Enviar imagem do serviço (dono/equipe)
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/servicos/{{servico_id}}/
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  imagem: @file(imagens/exemplo.png)
+}
+
+docs {
+  Envio de imagem com multipart/form-data. Troque o arquivo na aba Body.
+  Para remover a imagem, envie o campo vazio.
+}

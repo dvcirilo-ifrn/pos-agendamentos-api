@@ -21,12 +21,17 @@ from .permissions import get_vinculo
 
 User = get_user_model()
 
+AJUDA_IMAGEM = "Imagem (JPG, PNG...) enviada como multipart/form-data. Envie vazio ou null para remover."
+
 
 class OrganizacaoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organizacao
-        fields = ["id", "nome", "slug", "descricao"]
+        fields = ["id", "nome", "slug", "descricao", "logo"]
         read_only_fields = ["slug"]
+        extra_kwargs = {
+            "logo": {"allow_null": True, "help_text": AJUDA_IMAGEM},
+        }
 
 
 class CadastroSerializer(serializers.ModelSerializer):
@@ -94,7 +99,11 @@ class EuSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "nome", "email", "papel", "organizacao"]
+        fields = ["id", "nome", "email", "foto", "papel", "organizacao"]
+        read_only_fields = ["email"]
+        extra_kwargs = {
+            "foto": {"allow_null": True, "help_text": AJUDA_IMAGEM},
+        }
 
     @extend_schema_field(serializers.ChoiceField(choices=Vinculo.PAPEIS))
     def get_papel(self, usuario):
@@ -102,15 +111,17 @@ class EuSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(OrganizacaoSerializer)
     def get_organizacao(self, usuario):
-        return OrganizacaoSerializer(get_vinculo(self.context["request"]).organizacao).data
+        organizacao = get_vinculo(self.context["request"]).organizacao
+        return OrganizacaoSerializer(organizacao, context=self.context).data
 
 
 class ProfissionalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profissional
-        fields = ["id", "nome", "bio", "foto_url", "ativo", "usuario", "servicos"]
+        fields = ["id", "nome", "bio", "foto", "ativo", "usuario", "servicos"]
         read_only_fields = ["servicos"]
         extra_kwargs = {
+            "foto": {"allow_null": True, "help_text": AJUDA_IMAGEM},
             "usuario": {"help_text": "Usuário da equipe ligado a este profissional (opcional)."},
         }
 
@@ -124,8 +135,9 @@ class ProfissionalSerializer(serializers.ModelSerializer):
 class ServicoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Servico
-        fields = ["id", "nome", "descricao", "duracao_min", "preco", "profissionais", "ativo"]
+        fields = ["id", "nome", "descricao", "duracao_min", "preco", "imagem", "profissionais", "ativo"]
         extra_kwargs = {
+            "imagem": {"allow_null": True, "help_text": AJUDA_IMAGEM},
             "duracao_min": {"help_text": "Duração do serviço, em minutos."},
             "profissionais": {"help_text": "IDs dos profissionais que realizam este serviço."},
         }
@@ -164,9 +176,10 @@ class DisponibilidadeSerializer(serializers.ModelSerializer):
 class AtendidoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Atendido
-        fields = ["id", "tipo", "nome", "atributos", "dono"]
+        fields = ["id", "tipo", "nome", "atributos", "foto", "dono"]
         read_only_fields = ["dono"]
         extra_kwargs = {
+            "foto": {"allow_null": True, "help_text": AJUDA_IMAGEM},
             "tipo": {"help_text": 'Texto livre, ex.: "pet", "carro", "filho".'},
             "atributos": {"help_text": 'Dados extras em JSON, ex.: {"especie": "cachorro", "raca": "vira-lata"}.'},
         }
@@ -279,7 +292,7 @@ class HorariosLivresParametrosSerializer(serializers.Serializer):
 class ProfissionalResumoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profissional
-        fields = ["id", "nome"]
+        fields = ["id", "nome", "foto"]
 
 
 class HorariosLivresSerializer(serializers.Serializer):

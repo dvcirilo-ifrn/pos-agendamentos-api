@@ -247,6 +247,26 @@ await fetch(`${API}/avaliacoes/`, {
 });
 ```
 
+### Enviar uma imagem
+
+A organização (`logo`), os profissionais (`foto`), os serviços (`imagem`), os atendidos (`foto`) e o próprio usuário (`foto`, em `/auth/eu/`) podem ter imagem. O envio é feito com `FormData` (`multipart/form-data`) no `POST` ou `PATCH` do recurso:
+
+```js
+const formulario = new FormData();
+formulario.append("foto", arquivo); // ex.: event.target.files[0] de um <input type="file">
+
+const resposta = await fetch(`${API}/auth/eu/`, {
+  method: "PATCH",
+  headers: { Authorization: `Bearer ${access}` },
+  body: formulario,
+});
+const eu = await resposta.json(); // eu.foto é a URL completa da imagem
+```
+
+Não defina o `Content-Type` manualmente: o navegador monta o cabeçalho `multipart/form-data` com o *boundary* correto. No React Native, o arquivo é um objeto `{ uri, name, type }` (ex.: vindo do `expo-image-picker`).
+
+Para remover a imagem, envie o campo vazio no `FormData` ou `null` em JSON: `{"foto": null}`.
+
 ### Renovar o token
 
 Quando uma requisição retornar **401**, peça um novo `access` e tente de novo:
@@ -281,9 +301,23 @@ Com `DEBUG=False` a API usa PostgreSQL, configurado pelas variáveis `DB_*` do `
 O deploy usa Docker:
 
 - `Dockerfile` e `entrypoint.sh`: imagem com Gunicorn, que aplica as migrações e o `collectstatic` ao iniciar;
-- `compose.yaml`: serviços `db` (PostgreSQL) e `web` (a API). O Gunicorn escuta em um *socket* (`SOCKET_DIR/agendamentos.sock`) para ser usado por um proxy reverso (ex.: nginx);
+- `compose.yaml`: serviços `db` (PostgreSQL), `redis` (cache do limite de requisições) e `web` (a API). O Gunicorn escuta em um *socket* (`SOCKET_DIR/agendamentos.sock`) para ser usado por um proxy reverso (ex.: nginx);
 - `.github/workflows/main.yml`: a cada *push* no *branch* `main`, gera a imagem no GitHub Container Registry e faz o deploy por SSH, se os *secrets* do servidor estiverem configurados.
 
 No servidor, crie o `.env` a partir do `.env.example` com `DEBUG=False` e rode:
 
 - `docker compose up -d`
+
+As imagens enviadas ficam em `SERVER_MEDIA_ROOT` e os arquivos estáticos (admin) em `SERVER_STATIC_ROOT`. Em produção, quem serve esses arquivos é o nginx:
+
+```nginx
+client_max_body_size 5M;
+
+location /static/ {
+    alias /caminho/para/staticfiles/;
+}
+
+location /media/ {
+    alias /caminho/para/media/;
+}
+```

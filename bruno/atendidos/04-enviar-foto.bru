@@ -1,0 +1,20 @@
+meta {
+  name: Enviar foto do atendido (cliente)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/atendidos/{{atendido_id}}/
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  foto: @file(imagens/exemplo.png)
+}
+
+docs {
+  Envio de imagem com multipart/form-data. Troque o arquivo na aba Body.
+  Para remover a imagem, envie o campo vazio.
+}

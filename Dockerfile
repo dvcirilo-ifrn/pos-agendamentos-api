@@ -58,8 +58,11 @@ RUN mkdir -p /run/sockets
 # Create staticfiles directory for collected static
 RUN mkdir -p /app/staticfiles
 
+# Create media directory
+RUN mkdir -p /app/media
+
 # Set permissions
-RUN chmod -R 755 /app/staticfiles
+RUN chmod -R 755 /app/staticfiles /app/media
 
 # Copy entrypoint script
 COPY entrypoint.sh /app/

@@ -1,6 +1,6 @@
 [
 {
-  "model": "auth.user",
+  "model": "api.user",
   "pk": 2,
   "fields": {
     "password": "pbkdf2_sha256$1000000$M2kIqDmZ7rbFQND5P4XlJ7$F9Kz2weZy0WDigBK5/S9p6cOV6jwsag3MNRvv/T/OkQ=",
@@ -13,12 +13,13 @@
     "is_staff": false,
     "is_active": true,
     "date_joined": "2026-09-25T04:28:47.913Z",
+    "foto": "",
     "groups": [],
     "user_permissions": []
   }
 },
 {
-  "model": "auth.user",
+  "model": "api.user",
   "pk": 3,
   "fields": {
     "password": "pbkdf2_sha256$1000000$M28mc7BtVFnY7TfosmBXKw$O7EKLwfEbOwXt9On//N9zYMDwG8sLxhB3dzqW9yjfuo=",
@@ -31,12 +32,13 @@
     "is_staff": false,
     "is_active": true,
     "date_joined": "2026-09-25T04:28:48.026Z",
+    "foto": "",
     "groups": [],
     "user_permissions": []
   }
 },
 {
-  "model": "auth.user",
+  "model": "api.user",
   "pk": 4,
   "fields": {
     "password": "pbkdf2_sha256$1000000$uUWXWWP5rLXvALmrGSrQjL$69dMuDOrj7yyHdOK2Z3+cPnS1GQnl5PcDWIAjERVQPg=",
@@ -49,6 +51,7 @@
     "is_staff": false,
     "is_active": true,
     "date_joined": "2026-09-25T04:28:48.147Z",
+    "foto": "",
     "groups": [],
     "user_permissions": []
   }
@@ -60,6 +63,7 @@
     "nome": "Organização Exemplo",
     "slug": "exemplo",
     "descricao": "Organização de exemplo para testar a API.",
+    "logo": "",
     "dono": 2,
     "criado_em": "2026-09-25T04:28:48.262Z",
     "atualizado_em": "2026-09-25T04:28:48.262Z"
@@ -106,7 +110,7 @@
     "usuario": null,
     "nome": "Ana Souza",
     "bio": "10 anos de experiência.",
-    "foto_url": "",
+    "foto": "",
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.275Z",
     "atualizado_em": "2026-09-25T04:28:48.275Z"
@@ -120,7 +124,7 @@
     "usuario": 3,
     "nome": "Bruno Lima",
     "bio": "Especialista em atendimentos longos.",
-    "foto_url": "",
+    "foto": "",
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.278Z",
     "atualizado_em": "2026-09-25T04:28:48.284Z"
@@ -134,7 +138,7 @@
     "usuario": null,
     "nome": "Carla Dias",
     "bio": "Atende pela manhã e à tarde.",
-    "foto_url": "",
+    "foto": "",
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.281Z",
     "atualizado_em": "2026-09-25T04:28:48.281Z"
@@ -149,6 +153,7 @@
     "descricao": "Atendimento de 30 minutos.",
     "duracao_min": 30,
     "preco": "50.00",
+    "imagem": "",
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.298Z",
     "atualizado_em": "2026-09-25T04:28:48.298Z",
@@ -168,6 +173,7 @@
     "descricao": "Atendimento de 1 hora.",
     "duracao_min": 60,
     "preco": "120.00",
+    "imagem": "",
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.301Z",
     "atualizado_em": "2026-09-25T04:28:48.301Z",
@@ -186,6 +192,7 @@
     "descricao": "Retorno gratuito.",
     "duracao_min": 20,
     "preco": "0.00",
+    "imagem": "",
     "ativo": true,
     "criado_em": "2026-09-25T04:28:48.304Z",
     "atualizado_em": "2026-09-25T04:28:48.304Z",
@@ -207,6 +214,7 @@
       "especie": "cachorro",
       "porte": "médio"
     },
+    "foto": "",
     "criado_em": "2026-09-25T04:28:48.411Z",
     "atualizado_em": "2026-09-25T04:28:48.411Z"
   }

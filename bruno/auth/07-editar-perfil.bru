@@ -1,0 +1,21 @@
+meta {
+  name: Editar meu perfil (nome e foto)
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/auth/eu/
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  nome: Cliente Exemplo
+  foto: @file(imagens/exemplo.png)
+}
+
+docs {
+  Envio de imagem com multipart/form-data. Troque o arquivo na aba Body.
+  Para remover a imagem, envie o campo vazio.
+}

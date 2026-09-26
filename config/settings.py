@@ -122,7 +122,13 @@ STATIC_URL = "static/"
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+MEDIA_URL = "media/"
+
+MEDIA_ROOT = BASE_DIR / "media"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "api.User"
 
 
 CORS_ALLOW_ALL_ORIGINS = os.getenv("CORS_ALLOW_ALL_ORIGINS", "False") == "True"
@@ -196,6 +202,14 @@ organização em que você fez login.
 | `dono` | tudo o que a equipe pode, e também editar os dados da organização |
 | `equipe` | gerenciar profissionais, serviços e disponibilidades; confirmar, concluir e cancelar agendamentos |
 | `cliente` | gerenciar seus atendidos; criar e cancelar seus agendamentos; avaliar atendimentos concluídos |
+
+## Imagens
+
+A organização (`logo`), os profissionais (`foto`), os serviços (`imagem`),
+os atendidos (`foto`) e o usuário logado (`foto`, em `/api/auth/eu/`) podem
+ter imagem. Para enviar, use `multipart/form-data` no `POST`/`PATCH` do
+próprio recurso. As respostas trazem a URL completa da imagem.
+Para remover, envie o campo vazio (multipart) ou `null` (JSON).
 
 ## Paginação
 
