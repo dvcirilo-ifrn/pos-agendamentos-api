@@ -15,6 +15,7 @@ urlpatterns = [
     path("auth/cadastro/", views.CadastroView.as_view(), name="cadastro"),
     path("auth/login/", views.LoginView.as_view(), name="login"),
     path("auth/renovar/", views.RenovarView.as_view(), name="renovar"),
+    path("auth/redefinir-senha/", views.RedefinirSenhaView.as_view(), name="redefinir-senha"),
     path("auth/eu/", views.EuView.as_view(), name="eu"),
     path("organizacao/", views.OrganizacaoView.as_view(), name="organizacao"),
     path("horarios-livres/", views.HorariosLivresView.as_view(), name="horarios-livres"),

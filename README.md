@@ -100,7 +100,8 @@ Os grupos são criados por uma *migration*. No admin é possível mudar as permi
 1. **Cadastro** (`POST /api/auth/cadastro/`): cria o usuário como `cliente` da organização;
 2. **Login** (`POST /api/auth/login/`): procura o usuário pelo slug da organização e pelo e-mail, confere a senha e retorna os tokens `access` e `refresh`;
 3. Em todas as outras requisições, envie o cabeçalho `Authorization: Bearer <access>`;
-4. O `access` expira em 30 minutos. Use o `refresh` em `POST /api/auth/renovar/` para obter um novo.
+4. O `access` expira em 30 minutos. Use o `refresh` em `POST /api/auth/renovar/` para obter um novo;
+5. **Esqueci minha senha** (`POST /api/auth/redefinir-senha/`): envia por e-mail um link para criar uma nova senha. O link abre uma página da própria API, vale por 1 hora e só pode ser usado uma vez. Depois, o usuário volta ao app e faz login.
 
 A API **nunca** confia em uma organização enviada pelo cliente depois do login: tudo o que você lista ou cria pertence à organização do usuário logado. Um usuário da organização A não consegue ver nem usar nada da organização B.
 
@@ -287,6 +288,18 @@ Não defina o `Content-Type` manualmente: o navegador monta o cabeçalho `multip
 
 Para remover a imagem, envie o campo vazio no `FormData` ou `null` em JSON: `{"foto": null}`.
 
+### Esqueci minha senha
+
+```js
+await fetch(`${API}/auth/redefinir-senha/`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ organizacao: "exemplo", email: "cliente@exemplo.com" }),
+});
+```
+
+A resposta é sempre a mesma, mesmo que o e-mail não esteja cadastrado. O app mostra: "Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha".
+
 ### Renovar o token
 
 Quando uma requisição retornar **401**, peça um novo `access` e tente de novo:
@@ -323,6 +336,12 @@ O deploy usa Docker:
 - `Dockerfile` e `entrypoint.sh`: imagem com Gunicorn, que aplica as migrações e o `collectstatic` ao iniciar;
 - `compose.yaml`: serviços `db` (PostgreSQL), `redis` (cache do limite de requisições) e `web` (a API). O Gunicorn escuta em um *socket* (`SOCKET_DIR/agendamentos.sock`) para ser usado por um proxy reverso (ex.: nginx);
 - `.github/workflows/main.yml`: a cada *push* no *branch* `main`, roda os testes e, se passarem, gera a imagem no GitHub Container Registry e faz o deploy por SSH, se os *secrets* do servidor estiverem configurados.
+
+### E-mail
+
+A redefinição de senha envia e-mails por SMTP, configurado pelas variáveis `EMAIL_*` e `DEFAULT_FROM_EMAIL` do `.env`. Serviços como Mailjet ou Brevo têm planos gratuitos suficientes. Sem `EMAIL_HOST`, os e-mails aparecem no terminal do `runserver`, o que basta para desenvolver.
+
+### Servidor
 
 No servidor, crie o `.env` a partir do `.env.example` com `DEBUG=False` e rode:
 

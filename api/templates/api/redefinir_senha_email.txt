@@ -1,0 +1,9 @@
+Olá, {{ user.first_name }}.
+
+Recebemos um pedido para redefinir a sua senha em {{ user.organizacao.nome }}.
+
+Para criar uma nova senha, acesse o link abaixo. Ele vale por 1 hora e só pode ser usado uma vez:
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Se você não pediu para redefinir a senha, ignore este e-mail.

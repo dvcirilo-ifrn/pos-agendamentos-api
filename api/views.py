@@ -26,6 +26,7 @@ from .serializers import (
     HorariosLivresSerializer,
     LoginSerializer,
     OrganizacaoSerializer,
+    RedefinirSenhaSerializer,
     RecursoSerializer,
     ServicoSerializer,
     TokensSerializer,
@@ -70,6 +71,39 @@ class LoginView(generics.GenericAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(serializer.validated_data)
+
+
+@extend_schema(
+    responses={
+        200: OpenApiResponse(
+            description="Mensagem de confirmação, mesmo que o e-mail não esteja cadastrado."
+        ),
+    },
+)
+class RedefinirSenhaView(generics.GenericAPIView):
+    """
+    Envia por e-mail um link para o usuário criar uma nova senha.
+
+    O link abre uma página da própria API, vale por 1 hora e só pode ser usado
+    uma vez. Depois de trocar a senha, o usuário volta ao app e faz login.
+
+    A resposta é sempre a mesma, exista ou não o e-mail na organização, para
+    não revelar quem tem cadastro.
+    """
+
+    serializer_class = RedefinirSenhaSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(
+            {"detail": "Se o e-mail estiver cadastrado nesta organização, enviaremos um link para criar uma nova senha."}
+        )
 
 
 class RenovarView(TokenRefreshView):

@@ -1,0 +1,23 @@
+meta {
+  name: Esqueci minha senha
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/auth/redefinir-senha/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "organizacao": "{{organizacao}}",
+    "email": "cliente@exemplo.com"
+  }
+}
+
+docs {
+  Envia por e-mail um link para criar uma nova senha. A resposta é sempre a mesma, exista ou não o e-mail.
+  Em desenvolvimento sem `EMAIL_HOST`, o e-mail aparece no terminal do runserver.
+}

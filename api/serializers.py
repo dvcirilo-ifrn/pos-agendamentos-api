@@ -8,6 +8,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .forms import RedefinirSenhaForm
 from .models import (
     Agendamento,
     Disponibilidade,
@@ -80,6 +81,22 @@ class LoginSerializer(serializers.Serializer):
 
         refresh = RefreshToken.for_user(usuario)
         return {"refresh": str(refresh), "access": str(refresh.access_token)}
+
+
+class RedefinirSenhaSerializer(serializers.Serializer):
+    organizacao = serializers.SlugField(help_text="Slug da organização.")
+    email = serializers.EmailField()
+
+    def save(self):
+        form = RedefinirSenhaForm(self.validated_data)
+        if form.is_valid():
+            request = self.context["request"]
+            form.save(
+                request=request,
+                use_https=request.is_secure(),
+                subject_template_name="api/redefinir_senha_assunto.txt",
+                email_template_name="api/redefinir_senha_email.txt",
+            )
 
 
 class TokensSerializer(serializers.Serializer):

@@ -1,3 +1,4 @@
+import re
 import shutil
 import tempfile
 from datetime import datetime, time, timedelta
@@ -5,9 +6,11 @@ from io import BytesIO
 
 from django.contrib.auth.models import Group, Permission
 from django.core.cache import cache
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.utils import timezone
+from django.utils.http import urlsafe_base64_decode
 from PIL import Image
 from rest_framework.test import APITestCase
 
@@ -184,6 +187,75 @@ class AutenticacaoTests(BaseTestCase):
         for _ in range(10):
             self.assertEqual(self.login("cliente@exemplo.com", "errada").status_code, 400)
         self.assertEqual(self.login("cliente@exemplo.com", "errada").status_code, 429)
+
+
+class RedefinirSenhaTests(BaseTestCase):
+    def pedir(self, email="cliente@exemplo.com", organizacao="exemplo"):
+        dados = {"organizacao": organizacao, "email": email}
+        return self.client.post("/api/auth/redefinir-senha/", dados, format="json")
+
+    def link_do_email(self):
+        return re.search(r"http://testserver(/redefinir-senha/\S+)", mail.outbox[-1].body).group(1)
+
+    def test_envia_email_com_link(self):
+        resposta = self.pedir("Cliente@Exemplo.com")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["cliente@exemplo.com"])
+        self.assertIn(self.organizacao.nome, mail.outbox[0].subject)
+        self.assertIn("/redefinir-senha/", mail.outbox[0].body)
+
+    def test_mesma_resposta_para_email_nao_cadastrado(self):
+        cadastrado = self.pedir()
+        nao_cadastrado = self.pedir("ninguem@exemplo.com")
+        self.assertEqual(nao_cadastrado.status_code, 200)
+        self.assertEqual(nao_cadastrado.data, cadastrado.data)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_usuario_inativo_nao_recebe(self):
+        self.cliente.is_active = False
+        self.cliente.save()
+        self.assertEqual(self.pedir().status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_apenas_a_conta_da_organizacao_informada(self):
+        outra = Organizacao.objects.create(nome="Outra", slug="outra")
+        conta_outra = self.criar_usuario(outra, "cliente@exemplo.com", "Cliente", senha="senhaDaOutra123")
+        self.assertEqual(self.pedir(organizacao="outra").status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        uid = self.link_do_email().split("/")[2]
+        self.assertEqual(int(urlsafe_base64_decode(uid)), conta_outra.id)
+
+    def test_fluxo_completo(self):
+        self.pedir()
+        link = self.link_do_email()
+        pagina = self.client.get(link, follow=True)
+        self.assertTrue(pagina.context["validlink"])
+        nova = "umaSenhaNovaForte789"
+        resposta = self.client.post(
+            pagina.redirect_chain[-1][0], {"new_password1": nova, "new_password2": nova}
+        )
+        self.assertRedirects(resposta, "/redefinir-senha/concluido/")
+        login = {"organizacao": "exemplo", "email": "cliente@exemplo.com"}
+        self.assertEqual(self.client.post("/api/auth/login/", {**login, "senha": nova}, format="json").status_code, 200)
+        self.assertEqual(self.client.post("/api/auth/login/", {**login, "senha": "exemplo123"}, format="json").status_code, 400)
+        self.assertFalse(self.client.get(link, follow=True).context["validlink"])
+
+    def test_senhas_diferentes_ou_fracas_sao_recusadas(self):
+        self.pedir()
+        pagina = self.client.get(self.link_do_email(), follow=True)
+        url = pagina.redirect_chain[-1][0]
+        resposta = self.client.post(url, {"new_password1": "123", "new_password2": "123"})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertTrue(resposta.context["form"].errors)
+        self.cliente.refresh_from_db()
+        self.assertTrue(self.cliente.check_password("exemplo123"))
+
+    def test_link_invalido(self):
+        resposta = self.client.get("/redefinir-senha/abc/token-invalido/")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertFalse(resposta.context["validlink"])
+        self.assertContains(resposta, "Link inválido")
 
 
 class EuTests(BaseTestCase):

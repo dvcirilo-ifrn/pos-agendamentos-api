@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova senha</title>
+  <style>
+    body { font-family: sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; }
+    input { width: 100%; padding: 8px; box-sizing: border-box; }
+    button { padding: 10px 16px; }
+    .helptext, .errorlist { font-size: 0.9em; }
+    .errorlist { color: #b00020; }
+  </style>
+</head>
+<body>
+  {% if validlink %}
+    <h1>Nova senha</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Salvar</button>
+    </form>
+  {% else %}
+    <h1>Link inválido</h1>
+    <p>Este link já foi usado ou expirou. Peça uma nova redefinição de senha pelo app.</p>
+  {% endif %}
+</body>
+</html>

@@ -64,9 +64,9 @@ Telas identificadas por perfil: **E** (todos), **C** (cliente) e **A** (administ
 
 ### Navegação
 
-- **Antes do login:** E1 → E3 ou E2;
-- **Cliente:** abas Início (C1), Agendar (C2), Minhas sessões (C7), Tatuadores (C10), Perfil (E4);
-- **Administrador:** abas Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), tatuadores (A5) e serviços (A8), Avaliações (A10), Perfil (E4).
+- **Antes do login:** E1 → E3 ou E2; E3 → E4 (esqueci minha senha);
+- **Cliente:** abas Início (C1), Agendar (C2), Minhas sessões (C7), Tatuadores (C10), Perfil (E5);
+- **Administrador:** abas Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), tatuadores (A5) e serviços (A8), Avaliações (A10), Perfil (E5).
 
 Depois do login, o app escolhe a navegação pelas `permissoes` de `GET /auth/eu/`: quem tem `api.change_organizacao` vê a navegação do administrador.
 
@@ -77,7 +77,8 @@ Depois do login, o app escolhe a navegação pelas `permissoes` de `GET /auth/eu
 | E1 | Entrada | Todos |
 | E2 | Cadastro | Todos |
 | E3 | Login | Todos |
-| E4 | Meu perfil | Todos |
+| E4 | Esqueci minha senha | Todos |
+| E5 | Meu perfil | Todos |
 | C1 | Início | Cliente |
 | C2 | Escolher serviço | Cliente |
 | C3 | Escolher tatuador | Cliente |
@@ -123,10 +124,18 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Entrar no app.
 - **Mostra:** formulário com e-mail e senha
 - **Endpoints:** `POST /auth/login/` com `organizacao: "estudio-de-tatuagem"`; guarda `access` e `refresh`; depois `GET /auth/eu/` para saber as `permissoes` e escolher a navegação
-- **Ações:** "Entrar"; link para o cadastro
+- **Ações:** "Entrar"; links para o cadastro e para "Esqueci minha senha"
 - **Estados:** **400**: "Organização, e-mail ou senha inválidos"; **429**: aguardar
 
-### E4. Meu perfil
+### E4. Esqueci minha senha
+
+- **Objetivo:** Pedir um link para criar uma nova senha.
+- **Mostra:** campo de e-mail
+- **Endpoints:** `POST /auth/redefinir-senha/` com `organizacao: "estudio-de-tatuagem"` e `email`
+- **Ações:** "Enviar link"; voltar para o login
+- **Estados:** sucesso (sempre a mesma resposta, exista ou não o e-mail): "Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha". O link abre uma página da própria API (fora do app), vale por 1 hora e só pode ser usado uma vez; **429**: aguardar
+
+### E5. Meu perfil
 
 - **Objetivo:** Ver e editar os próprios dados e sair.
 - **Mostra:** foto, nome, e-mail e o nome do negócio
@@ -348,7 +357,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 
 ## 9. Critérios de aceitação
 
-- [ ] Cadastro, login, renovação automática do token e logout;
+- [ ] Cadastro, login, esqueci minha senha, renovação automática do token e logout;
 - [ ] Logo do negócio e foto do usuário;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem tatuador escolhido;
 - [ ] Próximos e histórico, com paginação;
