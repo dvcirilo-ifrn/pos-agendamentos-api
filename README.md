@@ -9,16 +9,17 @@ Uma única API genérica de agendamentos, usada por várias equipes ao mesmo tem
 Cada ideia tem uma especificação completa do app (perfis, telas, fluxos e endpoints usados) na pasta `docs/`:
 
 - [Barbearia](docs/barbearia.md): agendamento de cortes e barba com o barbeiro preferido.
-- [Clínica Veterinária](docs/clinica-veterinaria.md): consultas e vacinas para os pets do tutor.
+- [Clínica Veterinária](docs/clinica-veterinaria.md): consultas e vacinas com o veterinário.
 - [Consultório Médico](docs/consultorio-medico.md): marcação de consultas com clínicos e especialistas.
 - [Psicologia](docs/psicologia.md): agendamento de sessões de terapia com o psicólogo.
-- [Oficina Mecânica](docs/oficina-mecanica.md): revisões e reparos agendados para o veículo do cliente.
+- [Oficina Mecânica](docs/oficina-mecanica.md): revisões e reparos agendados com o mecânico.
 - [Salão de Beleza](docs/salao-de-beleza.md): horários para cabelo, manicure e maquiagem.
 - [Estúdio de Tatuagem](docs/estudio-de-tatuagem.md): sessões com o tatuador escolhido.
 - [Personal Trainer](docs/personal-trainer.md): treinos individuais marcados com o personal.
-- [Aulas Particulares](docs/aulas-particulares.md): aulas de reforço para os filhos com professores.
+- [Aulas Particulares](docs/aulas-particulares.md): aulas de reforço com professores.
 - [Clínica Odontológica](docs/clinica-odontologica.md): consultas e limpezas com o dentista.
-- [Escola de Natação](docs/escola-de-natacao.md): aulas de natação para adultos e para os filhos dos alunos.
+- [Escola de Natação](docs/escola-de-natacao.md): aulas de natação individuais e experimentais.
+- [Escola de Música](docs/escola-de-musica.md): aulas individuais com professores, turmas de musicalização infantil e estúdio para ensaio de bandas.
 - [Laboratório de Informática](docs/laboratorio-de-informatica.md): reserva de lugares nos computadores do laboratório.
 
 ## Documentação
@@ -39,7 +40,7 @@ Lá estão todos os endpoints, os campos, os filtros e as regras de cada um. Cli
 - Crie o banco de dados:
     - `uv run python manage.py migrate`
 - Carregue os dados de exemplo (opcional):
-    - `uv run python manage.py loaddata exemplo`
+    - `uv run python manage.py loaddata escola-de-musica`
 - Crie um *superuser* para acessar o admin:
     - `uv run python manage.py createsuperuser`
 - Rode o servidor:
@@ -49,12 +50,20 @@ Lá estão todos os endpoints, os campos, os filtros e as regras de cada um. Cli
 
 ### Dados de exemplo
 
-A *fixture* `exemplo` cria a organização de slug **`exemplo`** com 3 recursos (profissionais), 3 serviços, disponibilidades de segunda a sexta e alguns agendamentos. Todos os usuários têm a senha `exemplo123`:
+A *fixture* `escola-de-musica` cria a **Escola de Música** (slug **`escola-de-musica`**), o app da [especificação](docs/escola-de-musica.md):
 
-| E-mail | Grupo |
-|--------|-------|
-| `admin@exemplo.com` | Administrador |
-| `cliente@exemplo.com` | Cliente |
+- **Recursos:** 3 professores (violão, piano e canto, capacidade 1), a sala de musicalização (capacidade 8) e o estúdio de ensaio (capacidade 1);
+- **Serviços:** aula experimental (com qualquer professor), aulas de violão, piano e canto, musicalização infantil e ensaio de banda;
+- **Disponibilidades** de cada recurso e **agendamentos** em todos os status, com avaliações e uma turma de musicalização já com alunos.
+
+Todos os usuários têm a senha `musica123`:
+
+| E-mail | Nome | Grupo |
+|--------|------|-------|
+| `helena@escolademusica.example` | Helena Martins | Administrador |
+| `lucas@escolademusica.example` | Lucas Pereira | Cliente |
+| `maria@escolademusica.example` | Maria Oliveira | Cliente |
+| `joao@escolademusica.example` | João Costa | Cliente |
 
 ### Criando a organização de uma equipe
 
@@ -62,7 +71,7 @@ Pelo admin (http://localhost:8000/admin/):
 
 1. Em **Organizações**, crie a organização (nome e slug);
 2. Em **Usuários**, crie o usuário do administrador com:
-    - *username* no formato `slug:email` (ex.: `barbearia-do-ze:ze@email.com`);
+    - *username* no formato `slug:email` (ex.: `escola-de-musica:helena@escolademusica.example`);
     - a organização, o grupo `Administrador` e o e-mail;
 3. Passe o slug e o login do administrador para a equipe. O resto (recursos, serviços, disponibilidades) o administrador cadastra pela própria API.
 
@@ -70,7 +79,7 @@ Pelo admin (http://localhost:8000/admin/):
 
 ### Organização (tenant)
 
-Toda organização tem um **slug** público, por exemplo `barbearia-do-ze`. O app de cada equipe usa sempre o mesmo slug no cadastro e no login.
+Toda organização tem um **slug** público, por exemplo `escola-de-musica`. O app de cada equipe usa sempre o mesmo slug no cadastro e no login.
 
 Não há chave secreta de API: ela poderia ser extraída de dentro de um app mobile.
 
@@ -121,7 +130,7 @@ solicitado ──> confirmado ──> concluido
 
 ## Exemplos com fetch
 
-Os exemplos usam a organização `exemplo` da *fixture* e funcionam tanto no React quanto no React Native.
+Os exemplos usam a Escola de Música da *fixture* e funcionam tanto no React quanto no React Native.
 
 ```js
 const API = "http://localhost:8000/api";
@@ -136,9 +145,9 @@ const resposta = await fetch(`${API}/auth/cadastro/`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    organizacao: "exemplo",
-    nome: "Maria",
-    email: "maria@email.com",
+    organizacao: "escola-de-musica",
+    nome: "Beatriz",
+    email: "beatriz@email.com",
     senha: "umaSenhaForte123",
   }),
 });
@@ -156,9 +165,9 @@ const resposta = await fetch(`${API}/auth/login/`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    organizacao: "exemplo",
-    email: "cliente@exemplo.com",
-    senha: "exemplo123",
+    organizacao: "escola-de-musica",
+    email: "lucas@escolademusica.example",
+    senha: "musica123",
   }),
 });
 const { access, refresh } = await resposta.json();
@@ -194,12 +203,20 @@ const resposta = await fetch(`${API}/horarios-livres/?${parametros}`, {
 const horariosLivres = await resposta.json();
 ```
 
-Resposta (um item por recurso que realiza o serviço):
+Resposta para a aula experimental (serviço 1) em uma quarta-feira: um item por professor que dá a aula, mesmo sem horários naquele dia:
 
 ```json
 [
   {
-    "recurso": {"id": 1, "nome": "Ana Souza", "foto": null},
+    "recurso": {"id": 1, "nome": "Prof. Ana Souza", "foto": null},
+    "horarios": ["2026-10-07T14:00:00-03:00", "2026-10-07T14:15:00-03:00", "..."]
+  },
+  {
+    "recurso": {"id": 2, "nome": "Prof. Bruno Lima", "foto": null},
+    "horarios": []
+  },
+  {
+    "recurso": {"id": 3, "nome": "Prof. Carla Dias", "foto": null},
     "horarios": ["2026-10-07T08:00:00-03:00", "2026-10-07T08:15:00-03:00", "..."]
   }
 ]
@@ -219,7 +236,8 @@ const resposta = await fetch(`${API}/agendamentos/`, {
   body: JSON.stringify({
     servico: 1,
     recurso: 1,
-    inicio: "2026-10-07T08:00:00-03:00",
+    inicio: "2026-10-07T14:00:00-03:00",
+    observacoes: "Nunca toquei um instrumento.",
   }),
 });
 const agendamento = await resposta.json();
@@ -296,7 +314,7 @@ Para remover a imagem, envie o campo vazio no `FormData` ou `null` em JSON: `{"f
 await fetch(`${API}/auth/redefinir-senha/`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ organizacao: "exemplo", email: "cliente@exemplo.com" }),
+  body: JSON.stringify({ organizacao: "escola-de-musica", email: "lucas@escolademusica.example" }),
 });
 ```
 

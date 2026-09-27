@@ -46,7 +46,7 @@ def ids(resposta):
 
 
 class BaseTestCase(APITestCase):
-    fixtures = ["exemplo"]
+    fixtures = ["testes"]
 
     @classmethod
     def setUpTestData(cls):

@@ -1,0 +1,674 @@
+[
+  {
+    "model": "api.organizacao",
+    "pk": 1,
+    "fields": {
+      "nome": "Escola de Música",
+      "slug": "escola-de-musica",
+      "descricao": "Aulas individuais de violão, piano e canto, musicalização infantil e estúdio para ensaio de bandas.",
+      "logo": "",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.user",
+    "fields": {
+      "password": "pbkdf2_sha256$1000000$oUnaReuh8QFZXgagpLUl2M$KSHCXBOIINefg6m4M7SRBGE5zkDDR7qjCNShfbbnwyo=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "escola-de-musica:helena@escolademusica.example",
+      "first_name": "Helena Martins",
+      "last_name": "",
+      "email": "helena@escolademusica.example",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-09-27T12:00:00Z",
+      "organizacao": 1,
+      "foto": "",
+      "groups": [
+        [
+          "Administrador"
+        ]
+      ],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "api.user",
+    "fields": {
+      "password": "pbkdf2_sha256$1000000$yF3l6Dy2EeeYzzWjhYSmbx$dDc4YeHJ23W+UowagX4WMpbbVBNf9xClmdNqih2FfcA=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "escola-de-musica:lucas@escolademusica.example",
+      "first_name": "Lucas Pereira",
+      "last_name": "",
+      "email": "lucas@escolademusica.example",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-09-27T12:00:00Z",
+      "organizacao": 1,
+      "foto": "",
+      "groups": [
+        [
+          "Cliente"
+        ]
+      ],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "api.user",
+    "fields": {
+      "password": "pbkdf2_sha256$1000000$6mGi3DaUzScyxujaOyKBgD$m6TH6jNTApHPGZcFuUE9QQKgon2E446x/xkRMlRTFYE=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "escola-de-musica:maria@escolademusica.example",
+      "first_name": "Maria Oliveira",
+      "last_name": "",
+      "email": "maria@escolademusica.example",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-09-27T12:00:00Z",
+      "organizacao": 1,
+      "foto": "",
+      "groups": [
+        [
+          "Cliente"
+        ]
+      ],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "api.user",
+    "fields": {
+      "password": "pbkdf2_sha256$1000000$TVvg6mqV4yDmWiIcyoC9lZ$KPHTxuNG2cBBw+j7C4O9snxw4ap6nhDvQ4KhWCKFOk4=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "escola-de-musica:joao@escolademusica.example",
+      "first_name": "João Costa",
+      "last_name": "",
+      "email": "joao@escolademusica.example",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-09-27T12:00:00Z",
+      "organizacao": 1,
+      "foto": "",
+      "groups": [
+        [
+          "Cliente"
+        ]
+      ],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "api.recurso",
+    "pk": 1,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Prof. Ana Souza",
+      "bio": "Violão popular e clássico, do iniciante ao avançado.",
+      "foto": "",
+      "capacidade": 1,
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.recurso",
+    "pk": 2,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Prof. Bruno Lima",
+      "bio": "Piano e teclado. Prepara alunos para provas de conservatório.",
+      "foto": "",
+      "capacidade": 1,
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.recurso",
+    "pk": 3,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Prof. Carla Dias",
+      "bio": "Canto popular e técnica vocal.",
+      "foto": "",
+      "capacidade": 1,
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.recurso",
+    "pk": 4,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Sala de musicalização",
+      "bio": "Turmas de musicalização infantil, de 4 a 7 anos.",
+      "foto": "",
+      "capacidade": 8,
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.recurso",
+    "pk": 5,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Estúdio de ensaio",
+      "bio": "Bateria, amplificadores e sistema de som para bandas.",
+      "foto": "",
+      "capacidade": 1,
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.servico",
+    "pk": 1,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Aula experimental",
+      "descricao": "Primeira aula gratuita para conhecer a escola e o professor.",
+      "duracao_min": 30,
+      "preco": "0.00",
+      "imagem": "",
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z",
+      "recursos": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  {
+    "model": "api.servico",
+    "pk": 2,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Aula de violão",
+      "descricao": "Aula individual de violão.",
+      "duracao_min": 50,
+      "preco": "90.00",
+      "imagem": "",
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z",
+      "recursos": [
+        1
+      ]
+    }
+  },
+  {
+    "model": "api.servico",
+    "pk": 3,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Aula de piano",
+      "descricao": "Aula individual de piano.",
+      "duracao_min": 50,
+      "preco": "100.00",
+      "imagem": "",
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z",
+      "recursos": [
+        2
+      ]
+    }
+  },
+  {
+    "model": "api.servico",
+    "pk": 4,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Aula de canto",
+      "descricao": "Aula individual de canto.",
+      "duracao_min": 50,
+      "preco": "100.00",
+      "imagem": "",
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z",
+      "recursos": [
+        3
+      ]
+    }
+  },
+  {
+    "model": "api.servico",
+    "pk": 5,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Musicalização infantil",
+      "descricao": "Aula em grupo para crianças de 4 a 7 anos.",
+      "duracao_min": 45,
+      "preco": "60.00",
+      "imagem": "",
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z",
+      "recursos": [
+        4
+      ]
+    }
+  },
+  {
+    "model": "api.servico",
+    "pk": 6,
+    "fields": {
+      "organizacao": 1,
+      "nome": "Ensaio de banda",
+      "descricao": "Uma hora de estúdio com equipamentos.",
+      "duracao_min": 60,
+      "preco": "50.00",
+      "imagem": "",
+      "ativo": true,
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z",
+      "recursos": [
+        5
+      ]
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 1,
+    "fields": {
+      "recurso": 1,
+      "dia_semana": 0,
+      "hora_inicio": "14:00:00",
+      "hora_fim": "20:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 2,
+    "fields": {
+      "recurso": 1,
+      "dia_semana": 2,
+      "hora_inicio": "14:00:00",
+      "hora_fim": "20:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 3,
+    "fields": {
+      "recurso": 1,
+      "dia_semana": 4,
+      "hora_inicio": "14:00:00",
+      "hora_fim": "20:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 4,
+    "fields": {
+      "recurso": 2,
+      "dia_semana": 1,
+      "hora_inicio": "14:00:00",
+      "hora_fim": "20:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 5,
+    "fields": {
+      "recurso": 2,
+      "dia_semana": 3,
+      "hora_inicio": "14:00:00",
+      "hora_fim": "20:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 6,
+    "fields": {
+      "recurso": 2,
+      "dia_semana": 5,
+      "hora_inicio": "08:00:00",
+      "hora_fim": "12:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 7,
+    "fields": {
+      "recurso": 3,
+      "dia_semana": 0,
+      "hora_inicio": "08:00:00",
+      "hora_fim": "12:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 8,
+    "fields": {
+      "recurso": 3,
+      "dia_semana": 1,
+      "hora_inicio": "08:00:00",
+      "hora_fim": "12:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 9,
+    "fields": {
+      "recurso": 3,
+      "dia_semana": 2,
+      "hora_inicio": "08:00:00",
+      "hora_fim": "12:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 10,
+    "fields": {
+      "recurso": 3,
+      "dia_semana": 3,
+      "hora_inicio": "08:00:00",
+      "hora_fim": "12:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 11,
+    "fields": {
+      "recurso": 3,
+      "dia_semana": 4,
+      "hora_inicio": "08:00:00",
+      "hora_fim": "12:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 12,
+    "fields": {
+      "recurso": 4,
+      "dia_semana": 2,
+      "hora_inicio": "16:00:00",
+      "hora_fim": "18:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 13,
+    "fields": {
+      "recurso": 4,
+      "dia_semana": 5,
+      "hora_inicio": "08:00:00",
+      "hora_fim": "12:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 14,
+    "fields": {
+      "recurso": 5,
+      "dia_semana": 0,
+      "hora_inicio": "18:00:00",
+      "hora_fim": "22:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 15,
+    "fields": {
+      "recurso": 5,
+      "dia_semana": 1,
+      "hora_inicio": "18:00:00",
+      "hora_fim": "22:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 16,
+    "fields": {
+      "recurso": 5,
+      "dia_semana": 2,
+      "hora_inicio": "18:00:00",
+      "hora_fim": "22:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 17,
+    "fields": {
+      "recurso": 5,
+      "dia_semana": 3,
+      "hora_inicio": "18:00:00",
+      "hora_fim": "22:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 18,
+    "fields": {
+      "recurso": 5,
+      "dia_semana": 4,
+      "hora_inicio": "18:00:00",
+      "hora_fim": "22:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.disponibilidade",
+    "pk": 19,
+    "fields": {
+      "recurso": 5,
+      "dia_semana": 5,
+      "hora_inicio": "13:00:00",
+      "hora_fim": "18:00:00",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 1,
+    "fields": {
+      "organizacao": 1,
+      "servico": 2,
+      "recurso": 1,
+      "cliente": [
+        "escola-de-musica:lucas@escolademusica.example"
+      ],
+      "inicio": "2026-09-21T17:00:00Z",
+      "fim": "2026-09-21T17:50:00Z",
+      "status": "concluido",
+      "observacoes": "",
+      "nota": 5,
+      "comentario": "A Ana explica muito bem, já toquei minha primeira música!",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 2,
+    "fields": {
+      "organizacao": 1,
+      "servico": 4,
+      "recurso": 3,
+      "cliente": [
+        "escola-de-musica:maria@escolademusica.example"
+      ],
+      "inicio": "2026-09-22T12:00:00Z",
+      "fim": "2026-09-22T12:50:00Z",
+      "status": "concluido",
+      "observacoes": "",
+      "nota": 4,
+      "comentario": "Ótima aula. Queria mais exercícios de respiração.",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 3,
+    "fields": {
+      "organizacao": 1,
+      "servico": 3,
+      "recurso": 2,
+      "cliente": [
+        "escola-de-musica:lucas@escolademusica.example"
+      ],
+      "inicio": "2026-09-24T18:00:00Z",
+      "fim": "2026-09-24T18:50:00Z",
+      "status": "cancelado",
+      "observacoes": "",
+      "nota": null,
+      "comentario": "",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 4,
+    "fields": {
+      "organizacao": 1,
+      "servico": 6,
+      "recurso": 5,
+      "cliente": [
+        "escola-de-musica:joao@escolademusica.example"
+      ],
+      "inicio": "2026-10-02T22:00:00Z",
+      "fim": "2026-10-02T23:00:00Z",
+      "status": "solicitado",
+      "observacoes": "Banda Os Afinados, 4 integrantes.",
+      "nota": null,
+      "comentario": "",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 5,
+    "fields": {
+      "organizacao": 1,
+      "servico": 5,
+      "recurso": 4,
+      "cliente": [
+        "escola-de-musica:maria@escolademusica.example"
+      ],
+      "inicio": "2026-10-03T12:00:00Z",
+      "fim": "2026-10-03T12:45:00Z",
+      "status": "confirmado",
+      "observacoes": "Para o meu filho Pedro, 5 anos.",
+      "nota": null,
+      "comentario": "",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 6,
+    "fields": {
+      "organizacao": 1,
+      "servico": 5,
+      "recurso": 4,
+      "cliente": [
+        "escola-de-musica:joao@escolademusica.example"
+      ],
+      "inicio": "2026-10-03T12:00:00Z",
+      "fim": "2026-10-03T12:45:00Z",
+      "status": "solicitado",
+      "observacoes": "Para a minha filha Lia, 6 anos.",
+      "nota": null,
+      "comentario": "",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 7,
+    "fields": {
+      "organizacao": 1,
+      "servico": 2,
+      "recurso": 1,
+      "cliente": [
+        "escola-de-musica:lucas@escolademusica.example"
+      ],
+      "inicio": "2026-10-05T17:00:00Z",
+      "fim": "2026-10-05T17:50:00Z",
+      "status": "confirmado",
+      "observacoes": "",
+      "nota": null,
+      "comentario": "",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  },
+  {
+    "model": "api.agendamento",
+    "pk": 8,
+    "fields": {
+      "organizacao": 1,
+      "servico": 1,
+      "recurso": 3,
+      "cliente": [
+        "escola-de-musica:lucas@escolademusica.example"
+      ],
+      "inicio": "2026-10-06T13:00:00Z",
+      "fim": "2026-10-06T13:30:00Z",
+      "status": "solicitado",
+      "observacoes": "Quero experimentar aulas de canto.",
+      "nota": null,
+      "comentario": "",
+      "criado_em": "2026-09-27T12:00:00Z",
+      "atualizado_em": "2026-09-27T12:00:00Z"
+    }
+  }
+]
