@@ -483,6 +483,14 @@ class AgendamentoTests(BaseTestCase):
         resposta = self.client.get("/api/agendamentos/", {"recurso": self.bruno.id, "data_inicio": self.segunda})
         self.assertEqual(ids(resposta), [])
 
+    def test_ordenacao(self):
+        primeiro = self.criar_agendamento(horario(self.segunda, 9))
+        segundo = self.criar_agendamento(horario(self.segunda, 10))
+        resposta = self.client.get("/api/agendamentos/", {"data_inicio": self.segunda})
+        self.assertEqual(ids(resposta), [primeiro.id, segundo.id])
+        resposta = self.client.get("/api/agendamentos/", {"data_inicio": self.segunda, "ordering": "-inicio"})
+        self.assertEqual(ids(resposta), [segundo.id, primeiro.id])
+
 
 class CapacidadeTests(BaseTestCase):
     def setUp(self):

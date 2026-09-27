@@ -54,7 +54,7 @@ O app mostra "Psicólogo" onde a API diz "recurso".
 - **Vagas:** cada psicólogo atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
 - **Um de cada vez:** o paciente não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
 - **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
-- **Privacidade:** o app não pede nem guarda informações clínicas. O campo `observacoes` serve só para recados de agenda, e o app avisa isso ao paciente. As avaliações são visíveis para todos os pacientes, e o app avisa isso antes do envio.
+- **Privacidade:** o app não pede nem guarda informações clínicas. O campo `observacoes` serve só para recados de agenda, e o app avisa isso ao paciente. As avaliações são visíveis para todos os pacientes: o app não mostra o nome de quem avaliou e avisa isso antes do envio.
 
 ## 5. Telas
 
@@ -145,7 +145,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Resumo para o paciente.
 - **Mostra:** logo e nome do negócio; uma próxima sessão (se houver); atalho para agendar
-- **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro que não estiver cancelado)
+- **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro `solicitado` ou `confirmado` que ainda não passou)
 - **Ações:** "Agendar"; tocar na sessão abre o detalhe
 - **Estados:** vazio: "Você não tem sessões agendadas" com o botão "Agendar"
 
@@ -193,7 +193,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Acompanhar as sessões.
 - **Mostra:** abas "Próximos" e "Histórico"; cada item com serviço, psicólogo, dia, horário e status
-- **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>`; paginação com `?page=`
+- **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>&ordering=-inicio` (mais recentes primeiro); paginação com `?page=`
 - **Ações:** tocar em um item abre o detalhe; carregar mais (próxima página)
 - **Estados:** vazio por aba: "Nenhuma sessão aqui"
 
@@ -224,7 +224,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 ### C11. Perfil do psicólogo
 
 - **Objetivo:** Ver os detalhes de um psicólogo.
-- **Mostra:** foto, nome, bio e serviços; lista de avaliações (nota, comentário, nome do paciente, serviço)
+- **Mostra:** foto, nome, bio e serviços; lista de avaliações (nota, comentário, serviço)
 - **Endpoints:** `GET /recursos/{id}/`; `GET /servicos/` (para mostrar os nomes dos serviços); `GET /avaliacoes/?recurso=<id>` (paginado)
 - **Ações:** "Agendar com este psicólogo" (vai para a escolha do serviço, já com o psicólogo escolhido)
 - **Estados:** vazio: "Ainda sem avaliações"
@@ -232,8 +232,8 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 ### A1. Agenda do dia
 
 - **Objetivo:** Ver as sessões de um dia.
-- **Mostra:** lista do dia por horário, com psicólogo, serviço, nome do paciente e status; filtro por psicólogo
-- **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar)
+- **Mostra:** lista do dia por horário, com psicólogo, serviço, nome de quem agendou, observações e status; filtro por psicólogo
+- **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar), carregando todas as páginas
 - **Ações:** trocar o dia; tocar em um item abre o detalhe
 - **Estados:** vazio: "Nenhuma sessão neste dia"
 
@@ -281,7 +281,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Definir quando atende.
 - **Mostra:** horários por dia da semana (segunda a domingo)
-- **Endpoints:** `GET /disponibilidades/?recurso=<id>`; `POST`, `PATCH` e `DELETE /disponibilidades/`
+- **Endpoints:** `GET /disponibilidades/?recurso=<id>`; `POST /disponibilidades/`; `PATCH` e `DELETE /disponibilidades/{id}/`
 - **Ações:** adicionar, editar e remover faixas de horário (dia, início e fim)
 - **Estados:** vazio: "Sem horários: ninguém consegue agendar"; **400**: fim antes do início
 
@@ -347,7 +347,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 
 | Resposta | O app faz |
 |----------|-----------|
-| **400** | Mostra as mensagens de cada campo ao lado do campo (`{"campo": ["mensagem"]}`) |
+| **400** | Mostra as mensagens de campo ao lado do campo (`{"campo": ["mensagem"]}`). Mensagens gerais vêm em `detail`, em `non_field_errors` ou em uma lista (`["mensagem"]`) |
 | **401** | Tenta `POST /auth/renovar/` com o `refresh`. Se falhar, volta para o login |
 | **403** | Mostra "Você não tem permissão para esta ação" |
 | **404** | Mostra "Não encontrado" e volta para a lista |

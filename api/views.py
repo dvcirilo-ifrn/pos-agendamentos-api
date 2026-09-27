@@ -235,6 +235,7 @@ class DisponibilidadeViewSet(viewsets.ModelViewSet):
 class AgendamentoFilter(django_filters.FilterSet):
     data_inicio = django_filters.DateFilter(field_name="inicio", lookup_expr="date__gte")
     data_fim = django_filters.DateFilter(field_name="inicio", lookup_expr="date__lte")
+    ordering = django_filters.OrderingFilter(fields=["inicio"])
 
     class Meta:
         model = Agendamento
@@ -260,6 +261,8 @@ class AgendamentoViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
 
     Quem não tem `api.view_agendamento` (ex.: clientes) vê apenas os seus.
     Os filtros `data_inicio` e `data_fim` usam o formato AAAA-MM-DD.
+    A lista vem do mais antigo para o mais recente; use `ordering=-inicio`
+    para os mais recentes primeiro (ex.: histórico).
     """
 
     queryset = Agendamento.objects.all()

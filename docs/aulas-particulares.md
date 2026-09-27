@@ -55,7 +55,7 @@ O app mostra "Professor" onde a API diz "recurso".
 - **Um de cada vez:** o responsável não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
 - **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
 - **Disciplinas são serviços:** cada professor realiza apenas os serviços das disciplinas que ensina;
-- **Qual aluno?** Quando o responsável agenda para um filho, o app pede em `observacoes` o nome e a série do aluno.
+- **Qual aluno?** Quando o responsável agenda para um filho, o app pede em `observacoes` o nome e a série do aluno. Como os agendamentos ficam na conta de quem agendou, dois dependentes não podem ter horários que se sobrepõem.
 
 ## 5. Telas
 
@@ -146,7 +146,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Resumo para o responsável.
 - **Mostra:** logo e nome do negócio; uma próxima aula (se houver); atalho para agendar
-- **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro que não estiver cancelado)
+- **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro `solicitado` ou `confirmado` que ainda não passou)
 - **Ações:** "Agendar"; tocar na aula abre o detalhe
 - **Estados:** vazio: "Você não tem aulas agendadas" com o botão "Agendar"
 
@@ -194,7 +194,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Acompanhar as aulas.
 - **Mostra:** abas "Próximos" e "Histórico"; cada item com serviço, professor, dia, horário e status
-- **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>`; paginação com `?page=`
+- **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>&ordering=-inicio` (mais recentes primeiro); paginação com `?page=`
 - **Ações:** tocar em um item abre o detalhe; carregar mais (próxima página)
 - **Estados:** vazio por aba: "Nenhuma aula aqui"
 
@@ -233,8 +233,8 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 ### A1. Agenda do dia
 
 - **Objetivo:** Ver as aulas de um dia.
-- **Mostra:** lista do dia por horário, com professor, serviço, nome do responsável e status; filtro por professor
-- **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar)
+- **Mostra:** lista do dia por horário, com professor, serviço, nome de quem agendou, observações e status; filtro por professor
+- **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar), carregando todas as páginas
 - **Ações:** trocar o dia; tocar em um item abre o detalhe
 - **Estados:** vazio: "Nenhuma aula neste dia"
 
@@ -282,7 +282,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Definir quando atende.
 - **Mostra:** horários por dia da semana (segunda a domingo)
-- **Endpoints:** `GET /disponibilidades/?recurso=<id>`; `POST`, `PATCH` e `DELETE /disponibilidades/`
+- **Endpoints:** `GET /disponibilidades/?recurso=<id>`; `POST /disponibilidades/`; `PATCH` e `DELETE /disponibilidades/{id}/`
 - **Ações:** adicionar, editar e remover faixas de horário (dia, início e fim)
 - **Estados:** vazio: "Sem horários: ninguém consegue agendar"; **400**: fim antes do início
 
@@ -348,7 +348,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 
 | Resposta | O app faz |
 |----------|-----------|
-| **400** | Mostra as mensagens de cada campo ao lado do campo (`{"campo": ["mensagem"]}`) |
+| **400** | Mostra as mensagens de campo ao lado do campo (`{"campo": ["mensagem"]}`). Mensagens gerais vêm em `detail`, em `non_field_errors` ou em uma lista (`["mensagem"]`) |
 | **401** | Tenta `POST /auth/renovar/` com o `refresh`. Se falhar, volta para o login |
 | **403** | Mostra "Você não tem permissão para esta ação" |
 | **404** | Mostra "Não encontrado" e volta para a lista |

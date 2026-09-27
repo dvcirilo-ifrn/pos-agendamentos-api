@@ -9,7 +9,7 @@ Uma única API genérica de agendamentos, usada por várias equipes ao mesmo tem
 Cada ideia tem uma especificação completa do app (perfis, telas, fluxos e endpoints usados) na pasta `docs/`:
 
 - [Barbearia](docs/barbearia.md): agendamento de cortes e barba com o barbeiro preferido.
-- [Clínica Veterinária](docs/clinica-veterinaria.md): consultas e vacinas para os pets cadastrados pelo tutor.
+- [Clínica Veterinária](docs/clinica-veterinaria.md): consultas e vacinas para os pets do tutor.
 - [Consultório Médico](docs/consultorio-medico.md): marcação de consultas com clínicos e especialistas.
 - [Psicologia](docs/psicologia.md): agendamento de sessões de terapia com o psicólogo.
 - [Oficina Mecânica](docs/oficina-mecanica.md): revisões e reparos agendados para o veículo do cliente.
@@ -97,7 +97,7 @@ Os grupos são criados por uma *migration*. No admin é possível mudar as permi
 
 ### Autenticação
 
-1. **Cadastro** (`POST /api/auth/cadastro/`): cria o usuário como `cliente` da organização;
+1. **Cadastro** (`POST /api/auth/cadastro/`): cria o usuário no grupo `Cliente` da organização;
 2. **Login** (`POST /api/auth/login/`): procura o usuário pelo slug da organização e pelo e-mail, confere a senha e retorna os tokens `access` e `refresh`;
 3. Em todas as outras requisições, envie o cabeçalho `Authorization: Bearer <access>`;
 4. O `access` expira em 30 minutos. Use o `refresh` em `POST /api/auth/renovar/` para obter um novo;
@@ -145,7 +145,7 @@ const resposta = await fetch(`${API}/auth/cadastro/`, {
 const dados = await resposta.json();
 
 if (!resposta.ok) {
-  console.log(dados); // ex.: { email: ["E-mail já cadastrado."] }
+  console.log(dados); // ex.: { email: ["E-mail já cadastrado nesta organização."] }
 }
 ```
 
@@ -238,6 +238,8 @@ const resposta = await fetch(`${API}/agendamentos/?${parametros}`, {
 });
 ```
 
+A lista vem do mais antigo para o mais recente. Para o histórico, use `ordering: "-inicio"` (mais recentes primeiro).
+
 ### Confirmar, concluir e cancelar
 
 As ações são `POST` sem corpo. Confirmar e concluir são só para o administrador:
@@ -321,7 +323,7 @@ if (resposta.ok) {
 ## Paginação e erros
 
 - As listas são paginadas em 20 itens: `{"count", "next", "previous", "results"}`. Use `?page=2`;
-- **400**: erro de validação, ex.: `{"inicio": ["O recurso não tem vaga neste horário."]}`;
+- **400**: erro de validação. Os erros de campo vêm como `{"inicio": ["O recurso não tem vaga neste horário."]}`; os gerais vêm em `detail` (ex.: transição de status inválida), em `non_field_errors` (ex.: login inválido) ou em uma lista (ex.: `["Este agendamento já foi avaliado."]`);
 - **401**: token ausente, inválido ou expirado;
 - **403**: você não tem permissão para a ação;
 - **404**: o objeto não existe na sua organização;

@@ -143,7 +143,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Resumo para o aluno.
 - **Mostra:** logo e nome do negócio; um próximo treino (se houver); atalho para agendar
-- **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro que não estiver cancelado)
+- **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro `solicitado` ou `confirmado` que ainda não passou)
 - **Ações:** "Agendar"; tocar no treino abre o detalhe
 - **Estados:** vazio: "Você não tem treinos agendados" com o botão "Agendar"
 
@@ -191,7 +191,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Acompanhar os treinos.
 - **Mostra:** abas "Próximos" e "Histórico"; cada item com serviço, personal, dia, horário e status
-- **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>`; paginação com `?page=`
+- **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>&ordering=-inicio` (mais recentes primeiro); paginação com `?page=`
 - **Ações:** tocar em um item abre o detalhe; carregar mais (próxima página)
 - **Estados:** vazio por aba: "Nenhum treino aqui"
 
@@ -230,8 +230,8 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 ### A1. Agenda do dia
 
 - **Objetivo:** Ver os treinos de um dia.
-- **Mostra:** lista do dia por horário, com personal, serviço, nome do aluno e status; filtro por personal
-- **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar)
+- **Mostra:** lista do dia por horário, com personal, serviço, nome de quem agendou, observações e status; filtro por personal
+- **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar), carregando todas as páginas
 - **Ações:** trocar o dia; tocar em um item abre o detalhe
 - **Estados:** vazio: "Nenhum treino neste dia"
 
@@ -279,7 +279,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 
 - **Objetivo:** Definir quando atende.
 - **Mostra:** horários por dia da semana (segunda a domingo)
-- **Endpoints:** `GET /disponibilidades/?recurso=<id>`; `POST`, `PATCH` e `DELETE /disponibilidades/`
+- **Endpoints:** `GET /disponibilidades/?recurso=<id>`; `POST /disponibilidades/`; `PATCH` e `DELETE /disponibilidades/{id}/`
 - **Ações:** adicionar, editar e remover faixas de horário (dia, início e fim)
 - **Estados:** vazio: "Sem horários: ninguém consegue agendar"; **400**: fim antes do início
 
@@ -345,7 +345,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 
 | Resposta | O app faz |
 |----------|-----------|
-| **400** | Mostra as mensagens de cada campo ao lado do campo (`{"campo": ["mensagem"]}`) |
+| **400** | Mostra as mensagens de campo ao lado do campo (`{"campo": ["mensagem"]}`). Mensagens gerais vêm em `detail`, em `non_field_errors` ou em uma lista (`["mensagem"]`) |
 | **401** | Tenta `POST /auth/renovar/` com o `refresh`. Se falhar, volta para o login |
 | **403** | Mostra "Você não tem permissão para esta ação" |
 | **404** | Mostra "Não encontrado" e volta para a lista |
