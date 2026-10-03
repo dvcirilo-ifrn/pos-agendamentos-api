@@ -110,7 +110,8 @@ Os grupos são criados por uma *migration*. No admin é possível mudar as permi
 2. **Login** (`POST /api/auth/login/`): procura o usuário pelo slug da organização e pelo e-mail, confere a senha e retorna os tokens `access` e `refresh`;
 3. Em todas as outras requisições, envie o cabeçalho `Authorization: Bearer <access>`;
 4. O `access` expira em 30 minutos. Use o `refresh` em `POST /api/auth/renovar/` para obter um novo;
-5. **Esqueci minha senha** (`POST /api/auth/redefinir-senha/`): envia por e-mail um link para criar uma nova senha. O link abre uma página da própria API, vale por 1 hora e só pode ser usado uma vez. Depois, o usuário volta ao app e faz login.
+5. **Esqueci minha senha** (`POST /api/auth/redefinir-senha/`): envia por e-mail um link para criar uma nova senha. O link abre uma página da própria API, vale por 1 hora e só pode ser usado uma vez. Depois, o usuário volta ao app e faz login;
+6. **Alterar a senha** (`POST /api/auth/alterar-senha/`): o usuário logado troca a senha informando a atual e a nova.
 
 A API **nunca** confia em uma organização enviada pelo cliente depois do login: tudo o que você lista ou cria pertence à organização do usuário logado. Um usuário da organização A não consegue ver nem usar nada da organização B.
 
@@ -319,6 +320,29 @@ await fetch(`${API}/auth/redefinir-senha/`, {
 ```
 
 A resposta é sempre a mesma, mesmo que o e-mail não esteja cadastrado. O app mostra: "Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha".
+
+### Alterar a senha
+
+O usuário logado informa a senha atual e a nova:
+
+```js
+const resposta = await fetch(`${API}/auth/alterar-senha/`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${access}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ senha_atual: "musica123", nova_senha: "umaSenhaNova456" }),
+});
+
+if (resposta.status === 204) {
+  // senha alterada
+} else {
+  console.log(await resposta.json()); // ex.: { senha_atual: ["Senha atual incorreta."] }
+}
+```
+
+A nova senha passa pelas mesmas regras do cadastro. Peça a confirmação da nova senha no próprio app: a API recebe só uma vez.
 
 ### Renovar o token
 

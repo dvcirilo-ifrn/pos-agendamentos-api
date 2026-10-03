@@ -258,6 +258,35 @@ class RedefinirSenhaTests(BaseTestCase):
         self.assertContains(resposta, "Link inválido")
 
 
+class AlterarSenhaTests(BaseTestCase):
+    def alterar(self, senha_atual="exemplo123", nova_senha="umaSenhaNova456"):
+        dados = {"senha_atual": senha_atual, "nova_senha": nova_senha}
+        return self.client.post("/api/auth/alterar-senha/", dados, format="json")
+
+    def test_altera_a_senha(self):
+        self.entrar(self.cliente)
+        self.assertEqual(self.alterar().status_code, 204)
+        self.cliente.refresh_from_db()
+        self.assertTrue(self.cliente.check_password("umaSenhaNova456"))
+
+    def test_senha_atual_incorreta(self):
+        self.entrar(self.cliente)
+        resposta = self.alterar(senha_atual="errada")
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("senha_atual", resposta.data)
+        self.cliente.refresh_from_db()
+        self.assertTrue(self.cliente.check_password("exemplo123"))
+
+    def test_nova_senha_invalida(self):
+        self.entrar(self.cliente)
+        resposta = self.alterar(nova_senha="123")
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("nova_senha", resposta.data)
+
+    def test_exige_login(self):
+        self.assertEqual(self.alterar().status_code, 401)
+
+
 class EuTests(BaseTestCase):
     def test_dados_do_usuario_logado(self):
         self.entrar(self.cliente)

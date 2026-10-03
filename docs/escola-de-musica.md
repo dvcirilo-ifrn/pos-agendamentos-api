@@ -68,6 +68,7 @@ Telas identificadas por perfil: **E** (todos), **C** (aluno / responsável) e **
 ### Navegação
 
 - **Antes do login:** E1 → E3 ou E2; E3 → E4 (esqueci minha senha);
+- **Perfil:** E5 → E6 (alterar senha);
 - **Aluno / responsável:** abas Início (C1), Agendar (C2), Minhas aulas (C7), Professores e salas (C10), Perfil (E5);
 - **Administrador:** abas Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), professores e salas (A5) e serviços (A8), Avaliações (A10), Perfil (E5).
 
@@ -82,6 +83,7 @@ Depois do login, o app escolhe a navegação pelas `permissoes` de `GET /auth/eu
 | E3 | Login | Todos |
 | E4 | Esqueci minha senha | Todos |
 | E5 | Meu perfil | Todos |
+| E6 | Alterar senha | Todos |
 | C1 | Início | Aluno / responsável |
 | C2 | Escolher serviço | Aluno / responsável |
 | C3 | Escolher professor ou sala | Aluno / responsável |
@@ -143,8 +145,16 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Ver e editar os próprios dados e sair.
 - **Mostra:** foto, nome, e-mail e o nome do negócio
 - **Endpoints:** `GET /auth/eu/`; `PATCH /auth/eu/` com `nome` e `foto` (multipart)
-- **Ações:** editar nome, trocar ou remover a foto, "Sair" (apaga os tokens e volta para a entrada)
+- **Ações:** editar nome, trocar ou remover a foto, "Alterar senha" (abre E6), "Sair" (apaga os tokens e volta para a entrada)
 - **Estados:** **400** na foto: arquivo que não é imagem
+
+### E6. Alterar senha
+
+- **Objetivo:** Trocar a senha de quem está logado.
+- **Mostra:** campos de senha atual, nova senha e confirmação da nova senha
+- **Endpoints:** `POST /auth/alterar-senha/` com `senha_atual` e `nova_senha` (a confirmação é conferida só no app)
+- **Ações:** "Salvar" (volta para o perfil com a mensagem "Senha alterada"); cancelar
+- **Estados:** **400** por campo: senha atual incorreta ou nova senha fraca; **429**: aguardar
 
 ### C1. Início
 
@@ -360,7 +370,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 
 ## 9. Critérios de aceitação
 
-- [ ] Cadastro, login, esqueci minha senha, renovação automática do token e logout;
+- [ ] Cadastro, login, esqueci minha senha, alterar senha, renovação automática do token e logout;
 - [ ] Logo do negócio e foto do usuário;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem professor ou sala escolhido;
 - [ ] Próximos e histórico, com paginação;

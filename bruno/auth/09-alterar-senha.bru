@@ -1,0 +1,30 @@
+meta {
+  name: Alterar senha
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/auth/alterar-senha/
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "senha_atual": "{{senha}}",
+    "nova_senha": "umaSenhaNova456"
+  }
+}
+
+script:post-response {
+  if (res.status === 204) {
+    bru.setVar("senha", "umaSenhaNova456");
+  }
+}
+
+docs {
+  Troca a senha do usuário logado. Responde 204 sem corpo.
+  Depois de rodar, os logins desta sessão do Bruno passam a usar a nova senha.
+  Para voltar à senha do ambiente, carregue a fixture de novo.
+}

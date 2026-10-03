@@ -212,6 +212,8 @@ Cada equipe usa a sua organização para construir um app diferente
 4. **Token expirado**: `POST /api/auth/renovar/` com o token `refresh`.
 5. **Esqueci minha senha**: `POST /api/auth/redefinir-senha/` com `organizacao`
    e `email`. O usuário recebe por e-mail um link para criar uma nova senha.
+6. **Alterar a senha**: `POST /api/auth/alterar-senha/` com `senha_atual` e
+   `nova_senha`, já logado.
 
 Cada organização tem seus próprios usuários: o mesmo e-mail pode existir
 em organizações diferentes, com senhas diferentes. A organização de cada
@@ -244,7 +246,8 @@ A resposta tem o formato `{"count", "next", "previous", "results"}`.
 
 ## Erros
 
-- **400**: erro de validação, no formato `{"campo": ["mensagem"]}`.
+- **400**: erro de validação. Erros de campo vêm no formato `{"campo": ["mensagem"]}`;
+  os gerais vêm em `detail`, em `non_field_errors` ou em uma lista `["mensagem"]`.
 - **401**: token ausente, inválido ou expirado.
 - **403**: você não tem permissão para essa ação.
 - **404**: o objeto não existe **na sua organização**.

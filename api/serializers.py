@@ -83,6 +83,25 @@ class LoginSerializer(serializers.Serializer):
         return {"refresh": str(refresh), "access": str(refresh.access_token)}
 
 
+class AlterarSenhaSerializer(serializers.Serializer):
+    senha_atual = serializers.CharField(write_only=True, style={"input_type": "password"})
+    nova_senha = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    def validate_senha_atual(self, senha):
+        if not self.context["request"].user.check_password(senha):
+            raise serializers.ValidationError("Senha atual incorreta.")
+        return senha
+
+    def validate_nova_senha(self, senha):
+        validate_password(senha, self.context["request"].user)
+        return senha
+
+    def save(self):
+        usuario = self.context["request"].user
+        usuario.set_password(self.validated_data["nova_senha"])
+        usuario.save()
+
+
 class RedefinirSenhaSerializer(serializers.Serializer):
     organizacao = serializers.SlugField(help_text="Slug da organização.")
     email = serializers.EmailField()

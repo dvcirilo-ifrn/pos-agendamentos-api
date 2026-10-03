@@ -5,7 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, DjangoModelPermissions, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
@@ -18,6 +18,7 @@ from .models import (
 )
 from .serializers import (
     AgendamentoSerializer,
+    AlterarSenhaSerializer,
     AvaliacaoSerializer,
     CadastroSerializer,
     DisponibilidadeSerializer,
@@ -104,6 +105,31 @@ class RedefinirSenhaView(generics.GenericAPIView):
         return Response(
             {"detail": "Se o e-mail estiver cadastrado nesta organização, enviaremos um link para criar uma nova senha."}
         )
+
+
+@extend_schema(
+    responses={
+        204: OpenApiResponse(description="Senha alterada."),
+        400: OpenApiResponse(description="Senha atual incorreta ou nova senha inválida."),
+    },
+)
+class AlterarSenhaView(generics.GenericAPIView):
+    """
+    Altera a senha do usuário logado. Exige a senha atual.
+
+    A nova senha passa pelas mesmas regras do cadastro. Os tokens já
+    emitidos continuam valendo até expirar.
+    """
+
+    serializer_class = AlterarSenhaSerializer
+    throttle_classes = [UserRateThrottle, ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class RenovarView(TokenRefreshView):

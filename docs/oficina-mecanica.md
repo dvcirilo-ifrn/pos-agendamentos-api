@@ -64,6 +64,7 @@ Telas identificadas por perfil: **E** (todos), **C** (cliente) e **A** (administ
 ### Navegação
 
 - **Antes do login:** E1 → E3 ou E2; E3 → E4 (esqueci minha senha);
+- **Perfil:** E5 → E6 (alterar senha);
 - **Cliente:** abas Início (C1), Agendar (C2), Meus serviços agendados (C7), Mecânicos (C10), Perfil (E5);
 - **Administrador:** abas Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), mecânicos (A5) e serviços (A8), Avaliações (A10), Perfil (E5).
 
@@ -78,6 +79,7 @@ Depois do login, o app escolhe a navegação pelas `permissoes` de `GET /auth/eu
 | E3 | Login | Todos |
 | E4 | Esqueci minha senha | Todos |
 | E5 | Meu perfil | Todos |
+| E6 | Alterar senha | Todos |
 | C1 | Início | Cliente |
 | C2 | Escolher serviço | Cliente |
 | C3 | Escolher mecânico | Cliente |
@@ -139,8 +141,16 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Ver e editar os próprios dados e sair.
 - **Mostra:** foto, nome, e-mail e o nome do negócio
 - **Endpoints:** `GET /auth/eu/`; `PATCH /auth/eu/` com `nome` e `foto` (multipart)
-- **Ações:** editar nome, trocar ou remover a foto, "Sair" (apaga os tokens e volta para a entrada)
+- **Ações:** editar nome, trocar ou remover a foto, "Alterar senha" (abre E6), "Sair" (apaga os tokens e volta para a entrada)
 - **Estados:** **400** na foto: arquivo que não é imagem
+
+### E6. Alterar senha
+
+- **Objetivo:** Trocar a senha de quem está logado.
+- **Mostra:** campos de senha atual, nova senha e confirmação da nova senha
+- **Endpoints:** `POST /auth/alterar-senha/` com `senha_atual` e `nova_senha` (a confirmação é conferida só no app)
+- **Ações:** "Salvar" (volta para o perfil com a mensagem "Senha alterada"); cancelar
+- **Estados:** **400** por campo: senha atual incorreta ou nova senha fraca; **429**: aguardar
 
 ### C1. Início
 
@@ -356,7 +366,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 
 ## 9. Critérios de aceitação
 
-- [ ] Cadastro, login, esqueci minha senha, renovação automática do token e logout;
+- [ ] Cadastro, login, esqueci minha senha, alterar senha, renovação automática do token e logout;
 - [ ] Logo do negócio e foto do usuário;
 - [ ] Agendamento completo usando `horarios-livres`, com e sem mecânico escolhido;
 - [ ] Próximos e histórico, com paginação;
