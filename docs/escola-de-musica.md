@@ -1,12 +1,19 @@
-# Especificação: App da Escola de Música
+# Projeto: App da Escola de Música
 
-App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
+A Escola de Música oferece aulas individuais de instrumento e canto, turmas de musicalização infantil e um estúdio para ensaio de bandas. Os alunos agendam aulas com um professor, e os responsáveis inscrevem os filhos nas turmas. O **administrador** da escola gerencia os professores, as salas, os serviços, os horários e a agenda.
 
-A Escola de Música oferece aulas individuais de instrumento e canto, turmas de musicalização infantil e um estúdio para ensaio de bandas. Os alunos agendam aulas com um professor, e os responsáveis inscrevem os filhos nas turmas. O **administrador** da escola gerencia os professores, as salas, os serviços, os horários e a agenda. É o app dos dados de exemplo (*fixture* `escola-de-musica`).
+## 1. Objetivo
 
-A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
+Construir o app web descrito neste documento, em React, usando a **API de Agendamentos** como back-end.
 
-## 1. Perfis de usuário
+## 2. O que a equipe recebe
+
+- **Endereço da API:** `https://agendamentos.spaincentral.cloudapp.azure.com/api`. Os caminhos deste documento são relativos a ele: `/auth/login/`, por exemplo, é `https://agendamentos.spaincentral.cloudapp.azure.com/api/auth/login/`;
+- **Documentação interativa** (Swagger) em https://agendamentos.spaincentral.cloudapp.azure.com/api/docs/, com todos os endpoints, campos, filtros e regras. Pelo botão **Authorize**, dá para testar as requisições com o token antes de escrever o código;
+- **Organização** já cadastrada, com o slug `escola-de-musica`. O app envia esse slug no cadastro, no login e no "esqueci minha senha";
+- **Conta de administrador** (grupo `Administrador`), com e-mail e senha entregues pelo professor. As demais contas (grupo `Cliente`) são criadas pelo cadastro do próprio app.
+
+## 3. Perfis de usuário
 
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
@@ -15,7 +22,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
-## 2. Como os conceitos da API são usados
+## 4. Termos do app e da API
 
 | No app | Na API |
 |--------|--------|
@@ -28,14 +35,9 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 
 O app mostra "Professor ou sala" onde a API diz "recurso".
 
-## 3. Configuração inicial
+## 5. Dados iniciais
 
-### No admin (feita pelo professor da disciplina)
-
-1. Criar a organização `escola-de-musica`;
-2. Criar o usuário do administrador no grupo `Administrador` (*username* `escola-de-musica:email`).
-
-### Pelo app, logado como administrador
+A organização começa vazia. Com a conta de administrador, a equipe cadastra os dados do negócio pelo próprio app (telas A4 a A9):
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
 2. Cadastrar os professores e salas (`POST /recursos/`) com foto, ex.: `{"nome": "Prof. Ana Souza", "bio": "Violão popular e clássico"}`;
@@ -52,7 +54,7 @@ O app mostra "Professor ou sala" onde a API diz "recurso".
 
 4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: segunda a sexta à tarde para os professores, sábado de manhã para a musicalização e à noite para o estúdio.
 
-## 4. Regras
+## 6. Regras
 
 - **Vagas:** cada professor ou sala atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
 - **Um de cada vez:** o aluno não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
@@ -61,7 +63,7 @@ O app mostra "Professor ou sala" onde a API diz "recurso".
 - **Turmas:** em um serviço de turma, vários alunos agendam o mesmo horário da sala, até a capacidade dela;
 - **Qual aluno?** Quando o responsável agenda para um filho, o app pede em `observacoes` o nome e a idade da criança. Como os agendamentos ficam na conta de quem agendou, dois dependentes não podem ter horários que se sobrepõem.
 
-## 5. Telas
+## 7. Telas
 
 Telas identificadas por perfil: **E** (todos), **C** (aluno / responsável) e **A** (administrador).
 
@@ -69,8 +71,8 @@ Telas identificadas por perfil: **E** (todos), **C** (aluno / responsável) e **
 
 - **Antes do login:** E1 → E3 ou E2; E3 → E4 (esqueci minha senha);
 - **Perfil:** E5 → E6 (alterar senha);
-- **Aluno / responsável:** abas Início (C1), Agendar (C2), Minhas aulas (C7), Professores e salas (C10), Perfil (E5);
-- **Administrador:** abas Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), professores e salas (A5) e serviços (A8), Avaliações (A10), Perfil (E5).
+- **Aluno / responsável:** menu com Início (C1), Agendar (C2), Minhas aulas (C7), Professores e salas (C10), Perfil (E5);
+- **Administrador:** menu com Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), professores e salas (A5) e serviços (A8), Avaliações (A10), Perfil (E5).
 
 Depois do login, o app escolhe a navegação pelas `permissoes` de `GET /auth/eu/`: quem tem `api.change_organizacao` vê a navegação do administrador.
 
@@ -161,7 +163,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Resumo para o aluno.
 - **Mostra:** logo e nome do negócio; uma próxima aula (se houver); atalho para agendar
 - **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro `solicitado` ou `confirmado` que ainda não passou)
-- **Ações:** "Agendar"; tocar na aula abre o detalhe
+- **Ações:** "Agendar"; clicar na aula abre o detalhe
 - **Estados:** vazio: "Você não tem aulas agendadas" com o botão "Agendar"
 
 ### C2. Escolher serviço
@@ -209,7 +211,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Acompanhar as aulas.
 - **Mostra:** abas "Próximos" e "Histórico"; cada item com serviço, professor ou sala, dia, horário e status
 - **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>&ordering=-inicio` (mais recentes primeiro); paginação com `?page=`
-- **Ações:** tocar em um item abre o detalhe; carregar mais (próxima página)
+- **Ações:** clicar em um item abre o detalhe; carregar mais (próxima página)
 - **Estados:** vazio por aba: "Nenhuma aula aqui"
 
 ### C8. Detalhe da aula
@@ -233,7 +235,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Conhecer os professores e salas.
 - **Mostra:** cartões com foto, nome e bio
 - **Endpoints:** `GET /recursos/`
-- **Ações:** tocar abre o perfil
+- **Ações:** clicar abre o perfil
 - **Estados:** vazio: "Nenhum professor ou sala cadastrado"
 
 ### C11. Perfil do professor ou sala
@@ -249,7 +251,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Ver as aulas de um dia.
 - **Mostra:** lista do dia por horário, com professor ou sala, serviço, nome de quem agendou, observações e status; filtro por professor ou sala
 - **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar), carregando todas as páginas
-- **Ações:** trocar o dia; tocar em um item abre o detalhe
+- **Ações:** trocar o dia; clicar em um item abre o detalhe
 - **Estados:** vazio: "Nenhuma aula neste dia"
 
 ### A2. A confirmar
@@ -281,7 +283,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Gerenciar os professores e salas.
 - **Mostra:** lista com foto, nome, capacidade e se está ativo, incluindo inativos; filtro ativos/inativos
 - **Endpoints:** `GET /recursos/` (com `?ativo=true` ou `false` para filtrar)
-- **Ações:** "Novo professor ou sala"; tocar em um item abre o formulário
+- **Ações:** "Novo professor ou sala"; clicar em um item abre o formulário
 - **Estados:** vazio: "Cadastre o primeiro professor ou sala"
 
 ### A6. Novo / editar professor ou sala
@@ -305,7 +307,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Gerenciar os serviços.
 - **Mostra:** lista com imagem, nome, duração, preço e se está ativo, incluindo inativos
 - **Endpoints:** `GET /servicos/` (com `?ativo=true` ou `false` para filtrar)
-- **Ações:** "Novo serviço"; tocar em um item abre o formulário
+- **Ações:** "Novo serviço"; clicar em um item abre o formulário
 - **Estados:** vazio: "Cadastre o primeiro serviço"
 
 ### A9. Novo / editar serviço
@@ -324,7 +326,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Ações:** filtrar; carregar mais
 - **Estados:** vazio: "Ainda sem avaliações"
 
-## 6. Fluxos
+## 8. Fluxos
 
 ### Agendar
 
@@ -345,7 +347,7 @@ solicitado ──(administrador confirma)──> confirmado ──(administrador
 
 Em uma aula `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de 1 a 5 e um comentário, enviados com `POST /agendamentos/{id}/avaliar/`. A avaliação aparece no perfil do professor ou sala.
 
-## 7. Regras de interface por permissão
+## 9. Regras de interface por permissão
 
 | Elemento | Aparece se `permissoes` contém |
 |----------|--------------------------------|
@@ -358,7 +360,7 @@ Em uma aula `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de 1 
 
 Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é só para a interface ficar mais clara.
 
-## 8. Tratamento de erros
+## 10. Tratamento de erros
 
 | Resposta | O app faz |
 |----------|-----------|
@@ -368,7 +370,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 | **404** | Mostra "Não encontrado" e volta para a lista |
 | **429** | Mostra "Muitas tentativas, aguarde um minuto" |
 
-## 9. Critérios de aceitação
+## 11. Critérios de aceitação
 
 - [ ] Cadastro, login, esqueci minha senha, alterar senha, renovação automática do token e logout;
 - [ ] Logo do negócio e foto do usuário;

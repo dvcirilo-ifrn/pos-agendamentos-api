@@ -1,12 +1,19 @@
-# Especificação: App do Consultório de Psicologia
-
-App de exemplo para os projetos das equipes, sem nenhuma alteração na API.
+# Projeto: App do Consultório de Psicologia
 
 Os pacientes agendam sessões de terapia com o psicólogo. O **administrador** do consultório gerencia os psicólogos, os serviços, os horários e a agenda.
 
-A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos os caminhos abaixo começam com `/api`.
+## 1. Objetivo
 
-## 1. Perfis de usuário
+Construir o app web descrito neste documento, em React, usando a **API de Agendamentos** como back-end.
+
+## 2. O que a equipe recebe
+
+- **Endereço da API:** `https://agendamentos.spaincentral.cloudapp.azure.com/api`. Os caminhos deste documento são relativos a ele: `/auth/login/`, por exemplo, é `https://agendamentos.spaincentral.cloudapp.azure.com/api/auth/login/`;
+- **Documentação interativa** (Swagger) em https://agendamentos.spaincentral.cloudapp.azure.com/api/docs/, com todos os endpoints, campos, filtros e regras. Pelo botão **Authorize**, dá para testar as requisições com o token antes de escrever o código;
+- **Organização** já cadastrada, com o slug `psicologia`. O app envia esse slug no cadastro, no login e no "esqueci minha senha";
+- **Conta de administrador** (grupo `Administrador`), com e-mail e senha entregues pelo professor. As demais contas (grupo `Cliente`) são criadas pelo cadastro do próprio app.
+
+## 3. Perfis de usuário
 
 | Perfil | Grupo | O que faz |
 |--------|-------|-----------|
@@ -15,7 +22,7 @@ A documentação completa dos endpoints está no Swagger (`/api/docs/`). Todos o
 
 O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não pelo nome do grupo.
 
-## 2. Como os conceitos da API são usados
+## 4. Termos do app e da API
 
 | No app | Na API |
 |--------|--------|
@@ -28,14 +35,9 @@ O app decide o que mostrar a partir de `permissoes` em `GET /auth/eu/`, e não p
 
 O app mostra "Psicólogo" onde a API diz "recurso".
 
-## 3. Configuração inicial
+## 5. Dados iniciais
 
-### No admin (feita pelo professor da disciplina)
-
-1. Criar a organização `psicologia`;
-2. Criar o usuário do administrador no grupo `Administrador` (*username* `psicologia:email`).
-
-### Pelo app, logado como administrador
+A organização começa vazia. Com a conta de administrador, a equipe cadastra os dados do negócio pelo próprio app (telas A4 a A9):
 
 1. Enviar o logo e a descrição (`PATCH /organizacao/`, multipart);
 2. Cadastrar os psicólogos (`POST /recursos/`) com foto, ex.: `{"nome": "Dra. Paula", "bio": "Terapia cognitivo-comportamental – CRP 00/0000"}`;
@@ -49,14 +51,14 @@ O app mostra "Psicólogo" onde a API diz "recurso".
 
 4. Cadastrar as disponibilidades (`POST /disponibilidades/`), ex.: segunda a sexta das 09:00 às 12:00 e das 14:00 às 20:00, variando por psicólogo.
 
-## 4. Regras
+## 6. Regras
 
 - **Vagas:** cada psicólogo atende até `capacidade` agendamentos ao mesmo tempo (1 por padrão). A API recusa o agendamento quando não há vaga, e `horarios-livres` só mostra horários com vaga;
 - **Um de cada vez:** o paciente não pode ter dois agendamentos ativos (`solicitado` ou `confirmado`) em horários que se sobrepõem;
 - **Status:** o agendamento começa como `solicitado` e só muda pelas ações `confirmar`, `concluir` e `cancelar`;
 - **Privacidade:** o app não pede nem guarda informações clínicas. O campo `observacoes` serve só para recados de agenda, e o app avisa isso ao paciente. As avaliações são visíveis para todos os pacientes: o app não mostra o nome de quem avaliou e avisa isso antes do envio.
 
-## 5. Telas
+## 7. Telas
 
 Telas identificadas por perfil: **E** (todos), **C** (paciente) e **A** (administrador).
 
@@ -64,8 +66,8 @@ Telas identificadas por perfil: **E** (todos), **C** (paciente) e **A** (adminis
 
 - **Antes do login:** E1 → E3 ou E2; E3 → E4 (esqueci minha senha);
 - **Perfil:** E5 → E6 (alterar senha);
-- **Paciente:** abas Início (C1), Agendar (C2), Minhas sessões (C7), Psicólogos (C10), Perfil (E5);
-- **Administrador:** abas Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), psicólogos (A5) e serviços (A8), Avaliações (A10), Perfil (E5).
+- **Paciente:** menu com Início (C1), Agendar (C2), Minhas sessões (C7), Psicólogos (C10), Perfil (E5);
+- **Administrador:** menu com Agenda (A1), A confirmar (A2), Cadastros: negócio (A4), psicólogos (A5) e serviços (A8), Avaliações (A10), Perfil (E5).
 
 Depois do login, o app escolhe a navegação pelas `permissoes` de `GET /auth/eu/`: quem tem `api.change_organizacao` vê a navegação do administrador.
 
@@ -156,7 +158,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Resumo para o paciente.
 - **Mostra:** logo e nome do negócio; uma próxima sessão (se houver); atalho para agendar
 - **Endpoints:** `GET /organizacao/`; `GET /agendamentos/?data_inicio=<hoje>` (usa o primeiro `solicitado` ou `confirmado` que ainda não passou)
-- **Ações:** "Agendar"; tocar na sessão abre o detalhe
+- **Ações:** "Agendar"; clicar na sessão abre o detalhe
 - **Estados:** vazio: "Você não tem sessões agendadas" com o botão "Agendar"
 
 ### C2. Escolher serviço
@@ -204,7 +206,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Acompanhar as sessões.
 - **Mostra:** abas "Próximos" e "Histórico"; cada item com serviço, psicólogo, dia, horário e status
 - **Endpoints:** Próximos: `GET /agendamentos/?data_inicio=<hoje>`; Histórico: `GET /agendamentos/?data_fim=<ontem>&ordering=-inicio` (mais recentes primeiro); paginação com `?page=`
-- **Ações:** tocar em um item abre o detalhe; carregar mais (próxima página)
+- **Ações:** clicar em um item abre o detalhe; carregar mais (próxima página)
 - **Estados:** vazio por aba: "Nenhuma sessão aqui"
 
 ### C8. Detalhe da sessão
@@ -228,7 +230,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Conhecer os psicólogos.
 - **Mostra:** cartões com foto, nome e bio
 - **Endpoints:** `GET /recursos/`
-- **Ações:** tocar abre o perfil
+- **Ações:** clicar abre o perfil
 - **Estados:** vazio: "Nenhum psicólogo cadastrado"
 
 ### C11. Perfil do psicólogo
@@ -244,7 +246,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Ver as sessões de um dia.
 - **Mostra:** lista do dia por horário, com psicólogo, serviço, nome de quem agendou, observações e status; filtro por psicólogo
 - **Endpoints:** `GET /agendamentos/?data_inicio=<dia>&data_fim=<dia>` (com `&recurso=<id>` para filtrar), carregando todas as páginas
-- **Ações:** trocar o dia; tocar em um item abre o detalhe
+- **Ações:** trocar o dia; clicar em um item abre o detalhe
 - **Estados:** vazio: "Nenhuma sessão neste dia"
 
 ### A2. A confirmar
@@ -276,7 +278,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Gerenciar os psicólogos.
 - **Mostra:** lista com foto, nome, capacidade e se está ativo, incluindo inativos; filtro ativos/inativos
 - **Endpoints:** `GET /recursos/` (com `?ativo=true` ou `false` para filtrar)
-- **Ações:** "Novo psicólogo"; tocar em um item abre o formulário
+- **Ações:** "Novo psicólogo"; clicar em um item abre o formulário
 - **Estados:** vazio: "Cadastre o primeiro psicólogo"
 
 ### A6. Novo / editar psicólogo
@@ -300,7 +302,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Objetivo:** Gerenciar os serviços.
 - **Mostra:** lista com imagem, nome, duração, preço e se está ativo, incluindo inativos
 - **Endpoints:** `GET /servicos/` (com `?ativo=true` ou `false` para filtrar)
-- **Ações:** "Novo serviço"; tocar em um item abre o formulário
+- **Ações:** "Novo serviço"; clicar em um item abre o formulário
 - **Estados:** vazio: "Cadastre o primeiro serviço"
 
 ### A9. Novo / editar serviço
@@ -319,7 +321,7 @@ Em todas as telas com dados da API: indicador de carregamento enquanto a requisi
 - **Ações:** filtrar; carregar mais
 - **Estados:** vazio: "Ainda sem avaliações"
 
-## 6. Fluxos
+## 8. Fluxos
 
 ### Agendar
 
@@ -340,7 +342,7 @@ solicitado ──(administrador confirma)──> confirmado ──(administrador
 
 Em uma sessão `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de 1 a 5 e um comentário, enviados com `POST /agendamentos/{id}/avaliar/`. A avaliação aparece no perfil do psicólogo.
 
-## 7. Regras de interface por permissão
+## 9. Regras de interface por permissão
 
 | Elemento | Aparece se `permissoes` contém |
 |----------|--------------------------------|
@@ -353,7 +355,7 @@ Em uma sessão `concluido` ainda sem `nota`, o app mostra "Avaliar": uma nota de
 
 Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é só para a interface ficar mais clara.
 
-## 8. Tratamento de erros
+## 10. Tratamento de erros
 
 | Resposta | O app faz |
 |----------|-----------|
@@ -363,7 +365,7 @@ Mesmo com os botões escondidos, a API recusa a ação com **403**. Esconder é 
 | **404** | Mostra "Não encontrado" e volta para a lista |
 | **429** | Mostra "Muitas tentativas, aguarde um minuto" |
 
-## 9. Critérios de aceitação
+## 11. Critérios de aceitação
 
 - [ ] Cadastro, login, esqueci minha senha, alterar senha, renovação automática do token e logout;
 - [ ] Logo do negócio e foto do usuário;
